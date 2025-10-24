@@ -30,6 +30,6 @@ temos implementadas funções importantes de:
 **5.** Tratamento de interrupção (HandleInterrupt(), HandleInterruptStatic())
 
 * _newtouch é marcado pela ISR.
-* Função estática compatível com {c:brown}attachInterrupt(){/c} em ESP32/ESP8266/Arduino.
+* Função estática compatível com attachInterrupt() em ESP32/ESP8266/Arduino.
 
 The background color is `#0969DA` for light mode and `#000000` for dark mode.

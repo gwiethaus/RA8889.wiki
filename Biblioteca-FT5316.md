@@ -1,7 +1,57 @@
-## Classse FT
+$\color{Green}{\textsf{Normal, colored text}}$ \
+$\color{Blue}{\textbf{Normal, Bold and colored text}}$ \
+$\color{Purple}\large{\textsf{Large, colored text}}$ \
+$\color{Yellow}\large{\textbf{Large, Bold and colored text}}$ \
+$\color{Red}\Huge{\textsf{Huge, colored text}}$ \
+$\color{Orange}\Huge{\textbf{Huge, Bold and colored text}}$
+
+- ![#f03c15](https://placehold.co/15x15/f03c15/f03c15.png) `#f03c15`
+- ![#c5f015](https://placehold.co/15x15/c5f015/c5f015.png) `#c5f015`
+- ![#1589F0](https://placehold.co/15x15/1589F0/1589F0.png) `#1589F0`
+
+
+🔴🟠🟡🟢🔵🟣🟤⚫⚪🔘🛑⭕
+
+🟥🟧🟨🟩🟦🟪🟫⬛⬜🔲🔳⏹☑✅❎
+
+❤️🧡💛💚💙💜🤎🖤🤍♥️💔💖💘💝💗💓💟💕❣️♡
+
+🔺🔻🔷🔶🔹🔸♦💠💎💧🧊 🌈
+
+🏴🏳🚩🏁
+
+◻️◼️◾️◽️▪️▫️
 
 ***
 
+
+> [!NOTE]
+> Highlights information that users should take into account, even when skimming.
+
+> [!TIP]
+> Optional information to help a user be more successful.
+
+> [!IMPORTANT]
+> Crucial information necessary for users to succeed.
+
+> [!WARNING]
+> Critical content demanding immediate user attention due to potential risks.
+
+> [!CAUTION]
+> Negative potential consequences of an action.
+
+
+```c++
+int meu;
+uint32_t seu = 0;
+markdown = new algumobjeto("Hello World!")
+meu++;
+```
+
+
+
+
+## Classse FT 
 
 ## Constantes de Controle
 
@@ -33,3 +83,17 @@ temos implementadas funções importantes de:
 * Função estática compatível com attachInterrupt() em ESP32/ESP8266/Arduino.
 
 The background color is `#0969DA` for light mode and `#000000` for dark mode.
+
+$${\color{red}Algo de bom\}$$
+<h1 style="color:blue">text é legal</h1>
+
+afasdf dsf asdf \
+asdf asdassd 
+
+$${\color{red}Welcome \space \color{lightblue}To \space \color{lightgreen}{github}}$$
+
+<font color="red">This text is red!</font>
+<p style="color:blue">Make this text blue.</p>
+
+$${\color{red}This\ is\ red\ text.}$$
+$${\color{blue}This\ is\ blue\ text.}$$

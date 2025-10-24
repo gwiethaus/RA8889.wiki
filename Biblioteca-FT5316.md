@@ -11,20 +11,21 @@
 
 temos implementadas funções importantes de:
 
-1. Transformação de coordenadas (ApplyTransform())
-   * Considera escala (scaleX e scaleY) e montagem invertida (_inverted_mount).
+**1.** Transformação de coordenadas (ApplyTransform())
 
-2. Leitura e consumo de eventos individuais (SampleTouch)
+* Considera escala (scaleX e scaleY) e montagem invertida (_inverted_mount).
+
+**2.** Leitura e consumo de eventos individuais (SampleTouch)
 
 * Retorna coordenadas ajustadas para escala/inversão.
 * Marca evento como consumido (TOUCH_UP).
 * Atualiza _newtouch de acordo com o restante dos eventos ativos.
 
-3. Controle de multitouch (AllowMultitouch(), IsAllowMultitouch(), setNumTouches(), getNumTouches())
+**3.** Controle de multitouch (AllowMultitouch(), IsAllowMultitouch(), setNumTouches(), getNumTouches())
 
-4. Callback de usuário (OnCallback(), CallbackEnable())
+**4.** Callback de usuário (OnCallback(), CallbackEnable())
 
-5. Tratamento de interrupção (HandleInterrupt(), HandleInterruptStatic())
+**5.** Tratamento de interrupção (HandleInterrupt(), HandleInterruptStatic())
 
 * _newtouch é marcado pela ISR.
 * Função estática compatível com attachInterrupt() em ESP32/ESP8266/Arduino.

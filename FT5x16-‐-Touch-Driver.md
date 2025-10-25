@@ -275,6 +275,8 @@ struct TouchHistory {
 
 ## Fluxo de Execução de ProcessTouchEvents()
 
+  1. Fluxo para para cada ponto `_maxmultitouch`
+
   1. Itera sobre _touchPoints[]:
      - Identifica cada ponto ativo (Press ou Change)
      - Compara com _history[i] para detectar DOWN, MOVE ou UP
@@ -304,6 +306,8 @@ struct TouchHistory {
 - Toque DOWN: _history.active=false → DOWN, _touchcount++, _newtouch=true
 - Movimento MOVE: _history.active=true + deslocamento + debounce ok → MOVE, _history.prev atualizado
 - Liberação UP: _history.active=true + evento Release ou timeout → UP, _touchcount--, _newtouch atualizado
+
+
 
 ## Callback e Polling
 

@@ -1,15 +1,16 @@
 # Arquitetura Geral
 
-## Fluxo do Sistema
+## ⚙️ Fluxo do Sistema (Arquitetura da Leitura de Toque)
 
+```text
 +-----------------+
 |   Hardware      |
-|  FT5x16 Touch   |
+|   FT5x16 Touch  |
 +--------+--------+
          |
          v
 +--------+--------+
-|  getTouches()   | <- Lê dados crus do hardware via I2C
+|  getTouches()   | ← Lê dados crus do hardware via I2C
 +--------+--------+
          |
          v
@@ -23,102 +24,104 @@
          |
          v
 +--------+---------+
-|   _eventBuffer   | <- Armazena eventos lógicos: DOWN, MOVE, UP
+|   _eventBuffer   | ← Armazena eventos lógicos: DOWN, MOVE, UP
 +--------+---------+
          |
          v
 +--------+--------+
-|    Poll()       | <- Atualiza buffer e dispara callback
+|    Poll()       | ← Atualiza buffer e dispara callback
 +--------+--------+
          |
          v
 +--------+--------+
-|  User Callback  | <- Recebe eventos já processados
+| User Callback   | ← Recebe eventos já processados
 +-----------------+
+```
 
-
+## ⚙️ Fluxo interno da função `ProcessTouchEvents()`
 
 ```text
-┌──────────────────────────────────────────────────────┐
-│                 FT::ProcessTouchEvents()             │
-└──────────────────────────────────────────────────────┘
-                   │
-                   ▼
-         ┌────────────────────────┐
-         │ Marca o tempo atual    │
-         │ now = millis()         │
-         └────────────────────────┘
-                   │
-                   ▼
-     ┌────────────────────────────────────────┐
-     │ Para cada ponto de toque (0.._max)     │
-     └────────────────────────────────────────┘
-                   │
-                   ▼
-        ┌────────────────────────────┐
-        │ curr = touchPoints[i]      │  ← Ponto atual
-        │ hist = _history[i]         │  ← Histórico anterior
-        └────────────────────────────┘
-                   │
-                   ▼
-   ┌────────────────────────────────────────────┐
-   │ Verifica se o toque atual está ativo:      │
-   │ Press ou Change                            │
-   └────────────────────────────────────────────┘
-      │                    │
-  (Sim)▼                (Não)▼
-───────────────┐     ┌─────────────────────────────┐
-Novo toque?    │     │ curr.event == Release?      │
-───────────────┘     └─────────────────────────────┘
-      │                    │
- (Sim)▼                (Sim)▼
-┌──────────────┐      ┌──────────────────────┐
-│ TOUCH_DOWN   │      │ TOUCH_UP             │
-│ Ativa hist   │      │ Desativa hist        │
-│ ++_touchcount│      │ --_touchcount        │
-└──────────────┘      └──────────────────────┘
-      │                    │
-      └────────────┬────────┘
-                   ▼
-          ┌──────────────────────┐
-          │ Movimento detectado? │
-          └──────────────────────┘
-                   │
-           (Sim)───┴───(Não)
-                   │
-                   ▼
-           ┌────────────────────┐
-           │ TOUCH_MOVE         │
-           │ Atualiza prev/tempo│
-           └────────────────────┘
-                   │
-                   ▼
-       ┌──────────────────────────────────┐
-       │ Se (transição != TOUCH_NONE):    │
-       │   - Salva em _eventBuffer.events │
-       │   - Aplica ApplyTransform()      │
-       │   - _eventBuffer.count++         │
-       └──────────────────────────────────┘
-                   │
-                   ▼
-           ┌────────────────────┐
-           │ Fim do loop i++    │
-           └────────────────────┘
-                   │
-                   ▼
-       ┌────────────────────────────────┐
-       │ Retorna _eventBuffer.count     │
-       │ → número total de eventos      │
-       └────────────────────────────────┘
+  ┌──────────────────────────────────────────────────────┐
+  │                 FT::ProcessTouchEvents()             │
+  └──────────────────────────────────────────────────────┘
+                         │
+                         ▼
+            ┌────────────────────────┐
+            │ Marca o tempo atual    │
+            │ now = millis()         │
+            └────────────────────────┘
+                         │
+                         ▼
+      ┌────────────────────────────────────────┐
+      │ Para cada ponto de toque (0.._max)     │
+      └────────────────────────────────────────┘
+                         │
+                         ▼
+          ┌────────────────────────────┐
+          │ curr = touchPoints[i]      │  ← Ponto atual
+          │ hist = _history[i]         │  ← Histórico anterior
+          └────────────────────────────┘
+                         │
+                         ▼
+     ┌────────────────────────────────────────────┐
+     │ Verifica se o toque atual está ativo:      │
+     │ Press ou Change                            │
+     └────────────────────────────────────────────┘
+             │                       │
+        (Sim)▼                  (Não)▼
+    ┌─────────────────┐   ┌─────────────────────────┐
+    │   Novo toque?   │   │ curr.event == Release?  │
+    └─────────────────┘   └─────────────────────────┘
+              │                      │
+         (Sim)▼                 (Sim)▼
+      ┌──────────────┐      ┌──────────────────────┐
+      │ TOUCH_DOWN   │      │ TOUCH_UP             │
+      │ Ativa hist   │      │ Desativa hist        │
+      │ ++_touchcount│      │ --_touchcount        │
+      └──────────────┘      └──────────────────────┘
+              │                     │
+              └──────────┬──────────┘
+                         ▼
+               ┌──────────────────────┐
+               │ Movimento detectado? │
+               └──────────────────────┘
+                         │
+                 (Sim)───┴───(Não)
+                         │
+                         ▼
+                ┌────────────────────┐
+                │ TOUCH_MOVE         │
+                │ Atualiza prev/tempo│
+                └────────────────────┘
+                         │
+                         ▼
+          ┌──────────────────────────────────┐
+          │ Se (transição != TOUCH_NONE):    │
+          │   - Salva em _eventBuffer.events │
+          │   - Aplica ApplyTransform()      │
+          │   - _eventBuffer.count++         │
+          └──────────────────────────────────┘
+                         │
+                         ▼
+               ┌────────────────────┐
+               │ Fim do loop i++    │
+               └────────────────────┘
+                         │
+                         ▼
+         ┌────────────────────────────────┐
+         │ Retorna _eventBuffer.count     │
+         │ → número total de eventos      │
+         └────────────────────────────────┘
+```
 
+💬 <b>Explicação resumida<b/>
 
-
-
-
-
-
-
-
+- touchPoints[i] → Leitura mais recente do hardware (valores crus vindos do controlador FT5x16).
+- _history[i] → Armazena o último estado conhecido de cada ponto (ativo, posição, tempo).
+- Debounce temporal (_transition_time_ms) → Evita que pequenas vibrações sejam interpretadas como movimento.
+- Debounce espacial (FT_TOUCH_DEBOUNCE_PX) → Ignora microdeslocamentos de poucos pixels.
+- _eventBuffer → Estrutura temporária que armazena os eventos já processados (TOUCH_DOWN, MOVE, UP...).
+- Retorno final → O total de eventos gerados nesse ciclo (utilizado por Poll() para disparar callbacks).
 
 ## Descrição de Blocos
 

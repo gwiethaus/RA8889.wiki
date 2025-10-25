@@ -111,7 +111,13 @@ _touchcount e _newtouch atualizados
 
 - User Callback
 
-
+``cpp
+void myTouchCallback(const TouchEvent_t& evt, uint8_t index, uint8_t total)
+{
+    Serial.printf("Evento %u/%u: id=%u x=%u y=%u type=%u\n",
+                  index+1, total, evt.id, evt.x, evt.y, (uint8_t)evt.transition);
+}
+``
 
 
 

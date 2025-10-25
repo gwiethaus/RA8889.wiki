@@ -12,7 +12,7 @@ O driver separa <b>eventos crus do hardware</b> (`touchPoints`) dos <b>eventos l
 
 # 2. Arquitetura Geral
 
-##⚙️ Estruturas de Dados e Enums
+## ⚙️ Estruturas de Dados e Enums
 
 ```cpp
 struct TouchPoint {
@@ -50,7 +50,7 @@ enum class TouchTransition { TOUCH_NONE, TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP };
 ```
 
 
-##⚙️ Fluxo do Sistema (Arquitetura da Leitura de Toque)
+## ⚙️ Fluxo do Sistema (Arquitetura da Leitura de Toque)
 
 ```text
 ┌─────────────────┐

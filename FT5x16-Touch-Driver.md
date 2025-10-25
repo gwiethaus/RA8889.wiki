@@ -50,6 +50,12 @@
 |5️⃣ Poll()                  | Camada de aplicação   | Coordena a leitura completa do ciclo: limpa o buffer anterior, chama getTouches(), processa eventos e, se houver callback habilitado, dispara um evento por toque detectado. |
 |6️⃣ User Callback           | Aplicação do usuário  | Função definida externamente que recebe cada evento processado (ex: para atualizar uma interface gráfica, acionar botões, etc). |
 
+🧠 Resumo conceitual
+O hardware (FT5x16) fornece apenas dados crus, sem contexto lógico.
+O driver (getTouches + ProcessTouchEvents) transforma esses dados em eventos de alto nível.
+O _eventBuffer atua como ponte entre o núcleo lógico e o aplicativo.
+O Poll() é o elo principal: faz a varredura completa e garante que os eventos cheguem sincronizados ao callback do usuário.
+
 ## ⚙️ Fluxo interno da função `ProcessTouchEvents()`
 
 ```text

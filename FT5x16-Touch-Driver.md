@@ -1,3 +1,41 @@
+Este repositório contém o driver completo para controladores de tela de toque capacitiva FT5x06 / FT5x16, projetado para uso em microcontroladores como ESP32 e AVR Arduino Uno/Pro mini/mini/nano (ATmega328), Arduino Mega (ATmega2560), Arduino Duo (SAM3X8E que é um Chips ARM Cortex M3).
+
+## Visão Geral
+
+- Suporta toque simples e multitouch.
+- Gerenciamento de eventos cru e eventos lógicos.
+- Debounce temporal e espacial configurável.
+- Transformação de coordenadas para telas invertidas ou com escala.
+- Callback de usuário para eventos de toque processados.
+- Interrupções de sistema
+
+## Instalação
+
+Copie os arquivos `.h` e `.cpp` para seu projeto Arduino/ESP32. Inclua no código:
+
+```cpp
+#include "FT.h"
+```
+
+<b>Exemplo de Uso</b>
+
+```cpp
+FT touch(21, 22, 23, 18); // SDA, SCL, INT, RST
+void setup() {
+touch.Begin();
+touch.setDisplayArea(800, 480);
+touch.AllowMultitouch(true);
+}
+
+void loop() {
+    touch.Poll(); // Atualiza eventos
+    uint16_t x, y;
+    if (touch.SampleTouch(1, &x, &y)) {
+        Serial.printf("Toque detectado: x=%u, y=%u\n", x, y);
+    }
+}
+```
+
 # Arquitetura Geral
 
 ## ⚙️ Fluxo do Sistema (Arquitetura da Leitura de Toque)

@@ -1,4 +1,16 @@
-# Arquitetura Geral
+# 1. Introdução
+
+Este módulo implementa o driver para telas de toque capacitivas FT5x16/FT5316, oferecendo suporte a:
+
+- Multitouch configurável
+- Callback de eventos
+- Polling de eventos no loop principal
+- Transformação de coordenadas (espelhamento, escala)
+- Debounce temporal e espacial
+
+O driver separa <b>eventos crus do hardware</b> (`touchPoints`) dos <b>eventos lógicos de tela</b> (`_eventBuffer`), garantindo precisão na detecção de <b>DOWN</b>, <b>MOVE</b> e <B>UP</b>.
+
+# 2. Arquitetura Geral
 
 ## ⚙️ Fluxo do Sistema (Arquitetura da Leitura de Toque)
 
@@ -14,8 +26,13 @@
 └─────────────────┘
          |
          ▼
+┌─────────────────┐
+|  touchPoints[]  | ← Dados crus do controlador
+└─────────────────┘
+         |
+         ▼
 ┌───────────────────────┐
-| ProcessTouchEvents()  |
+| ProcessTouchEvents()  | ← Aplica debounce, timeout, histórico
 | - Analisa eventos     |
 | - Debounce temporal   |
 | - Debounce espacial   |
@@ -24,7 +41,12 @@
          |
          ▼
 ┌──────────────────┐
-|   _eventBuffer   | ← Armazena eventos lógicos: DOWN, MOVE, UP
+|   _history[]     | ← Armazena memória de estado de cada toque
+└──────────────────┘
+         |
+         ▼
+┌──────────────────┐
+|  _eventBuffer[]  | ← Armazena eventos lógicos: DOWN, MOVE, UP
 └──────────────────┘
          |
          ▼
@@ -62,11 +84,11 @@
   ┌──────────────────────────────────────────────────────┐
   │                 FT::ProcessTouchEvents()             │
   └──────────────────────────────────────────────────────┘
-                         │
-                         ▼
-            ┌────────────────────────┐
-            │ Marca o tempo atual    │
-            │ now = millis()         │
+                         │                      |
+                         ▼                      ▼
+            ┌────────────────────────┐   ┌────────────────┐ 
+            │ Marca o tempo atual    │   │ scaleX/scaleY  │  ← scala de ajuste/inversão da tela
+            │ now = millis()         │   └────────────────┘
             └────────────────────────┘
                          │
                          ▼
@@ -134,12 +156,15 @@
 
 💬 <b>Explicação resumida<b/>
 
-- touchPoints[i] → Leitura mais recente do hardware (valores crus vindos do controlador FT5x16).
+- touchPoints[i] → Armazena as leitura mais recente do hardware cruas (valores crus vindos do controlador FT5x16).
 - _history[i] → Armazena o último estado conhecido de cada ponto (ativo, posição, tempo).
 - Debounce temporal (_transition_time_ms) → Evita que pequenas vibrações sejam interpretadas como movimento.
 - Debounce espacial (FT_TOUCH_DEBOUNCE_PX) → Ignora microdeslocamentos de poucos pixels.
-- _eventBuffer → Estrutura temporária que armazena os eventos já processados (TOUCH_DOWN, MOVE, UP...).
+- _eventBuffer → Armazena os eventos lógicos já processados (TOUCH_DOWN, MOVE, UP...) que serão consumidos.
 - Retorno final → O total de eventos gerados nesse ciclo (utilizado por Poll() para disparar callbacks).
+- _touchcount → Contador de toques ativos
+- _newtouch  → Flag global que indica novo toque ou movimento
+- scaleX/scaleY → Fatores de transformação de coordenadas
 
 ## Descrição de Blocos
 
@@ -155,7 +180,7 @@
 # Funções Principais
 
 | Função                 | Parâmetro                      | Retorno | Descrição
-|:-----------------------|:-------------------------------|:--------|-------------------------------------------------------------------------|
+|:-----------------------|:-------------------------------|:--------|:------------------------------------------------------------------------|
 | Begin()                | uint8_t addr                   | bool    | Inicializa hardware, configura I2C, reset e registradores FT5x16        |
 | Reset()                |                                | void    | Limpa touchPoints, _history e _eventBuffer                              |
 | getTouches()           |                                | uint8_t | Lê toques crus do FT5x16, aplica limite de multitouch                   |
@@ -168,7 +193,19 @@
 | setDisplayArea         | uint16_t w, h                  | void    | Configura área lógica da tela                                           |
 | setTouchArea           | uint16_t w, h, bool inverted   | void    | Configura área sensível e montagem invertida                            |
 
-# Buffers e History
+
+## Ciclo de Vida das Variáveis
+
+| Variável/Struct        | Inicialização               | Atualização                                   | Uso principal                                  |
+|:-----------------------|:----------------------------|:----------------------------------------------|:-----------------------------------------------|
+| _touchPoints[i]        | Leitura I2C                 | getTouches()                                  | Coordenadas crus do hardware                   |
+| _history[i]            | reset()                     | ProcessTouchEvents()                          | Debounce, timeout, MOVE/UP/DOWN                |
+| _eventBuffer.events[i] | reset()                     | ProcessTouchEvents()                          | Evento lógico entregue ao usuário              |
+| _touchcount            | 0                           | incrementa/decrementa em ProcessTouchEvents() | Contagem de toques ativos                      |
+| _newtouch              | false                       | Setado por ISR ou ProcessTouchEvents()        | Indica toque novo                              |
+| scaleX/scaleY          | calculado via ScaleFactor() | recalculado em setTouchArea()/setDisplayArea()| Transformação de coordenadas                   |
+
+## Buffers e History
 
 <b>_eventBuffer</b>
 
@@ -234,7 +271,7 @@ struct TouchHistory {
 
 - `_touchcount` e `_newtouch` atualizados
 
-# Callback e Polling
+## Callback e Polling
 
 - <b>Poll()</b>
   - Limpa _eventBuffer

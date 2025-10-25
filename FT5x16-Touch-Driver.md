@@ -115,9 +115,9 @@
                          ▼
           ┌──────────────────────────────────┐
           │ Se (transição != TOUCH_NONE):    │
-          │ 1️⃣ Salva em _eventBuffer.events  │
-          │ 2️⃣ Aplica ApplyTransform()       │
-          │ 3️⃣  _eventBuffer.count++         │
+          │  → Salva em _eventBuffer.events  │
+          │  → Aplica ApplyTransform()       │
+          │  →  _eventBuffer.count++         │
           └──────────────────────────────────┘
                          │
                          ▼

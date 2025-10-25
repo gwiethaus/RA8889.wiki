@@ -168,10 +168,10 @@ O driver separa <b>eventos crus do hardware</b> (`touchPoints`) dos <b>eventos l
 
 ## Descrição de Blocos
 
-| Bloco                | Função              | Detalhes                                       |
-|:---------------------|:--------------------|:-----------------------------------------------|
-| Hardware             | Sensor FT5x16       | Detecta toques e envia coordenadas cru         |
-| getTouches()         | Leitura I2C         | Lê registros de toque, limita multitouch       |
+| Bloco                | Função              | Detalhes                                          |
+|:---------------------|:--------------------|:--------------------------------------------------|
+| Hardware             | Sensor FT5x16       | Detecta toques e envia coordenadas cru            |
+| getTouches()         | Leitura I2C         | Lê registros de toque, limita multitouch          |
 | ProcessTouchEvents() | Núcleo do driver    | Transforma coordenadas, aplica debounce, atualiza histórico, gera eventos lógicos|
 | _eventBuffer         | Buffer de eventos   | Guarda eventos válidos do ciclo, usado por Poll() |
 | Poll()               | Loop principal      | Atualiza buffer e dispara callback se habilitado  |
@@ -182,17 +182,19 @@ O driver separa <b>eventos crus do hardware</b> (`touchPoints`) dos <b>eventos l
 | Função                 | Parâmetro                      | Retorno | Descrição
 |:-----------------------|:-------------------------------|:--------|:------------------------------------------------------------------------|
 | Begin()                | uint8_t addr                   | bool    | Inicializa hardware, configura I2C, reset e registradores FT5x16        |
-| Reset()                |                                | void    | Limpa touchPoints, _history e _eventBuffer                              |
-| getTouches()           |                                | uint8_t | Lê toques crus do FT5x16, aplica limite de multitouch                   |
-| PrrocessToucheEvents() |                                | uint8_t | Converte toques crus em eventos lógicos, aplica debounce e histórico    |
+| Reset()                |                                | void    | Limpa _touchPoints[], _history[] e _eventBuffer[]                       |
+| getTouches()           |                                | uint8_t | Lê toques de hardware, atualiza `_touchPoints[]`, limite de multitouch  |
+| PrrocessToucheEvents() |                                | uint8_t | Converte toques crus em eventos lógicos, atualiza _history[] e _eventBuffer[], aplica debounce e histórico |
 | Poll()                 |                                | void    | Atualiza buffer, dispara callback se habilitado                         |
-| SampleTouch()          | uint8_t index, uint16_t* x, *y | bool    | Retorna coordenadas transformadas e consome o evento                    |
-| EnableInterrupt()      | bool enable                    | bool    | Ativa/desativa interrupção de hardware                                  |
+| SampleTouch()          | uint8_t index, uint16_t* x, *y | bool    | Consome eventos lógicos de buffer, transformadas de coordenadas e consome o evento|
+| EnableInterrupt()      | bool enable                    | bool    | Ativa/desativa interrupção de hardware e limpa flags                    |
+| Enable()               |                                | void    | Ativa interrupção de hardware e limpa flags                             |
+| Disable()              |                                | void    | Desativa interrupção de hardware e limpa flags                          |
 | AllowMultitouch()      | bool enable                    | void    | Habilita ou desabilita múltiplos toques                                 |
-| setNumTouches          | uint8_t num                    | void    | Limita número de toques processados                                     |
-| setDisplayArea         | uint16_t w, h                  | void    | Configura área lógica da tela                                           |
-| setTouchArea           | uint16_t w, h, bool inverted   | void    | Configura área sensível e montagem invertida                            |
-
+| setNumTouches()        | uint8_t num                    | void    | Limita número de toques processados                                     |
+| setDisplayArea()       | uint16_t w, h                  | void    | Configura área lógica da tela                                           |
+| setTouchArea()         | uint16_t w, h, bool inverted   | void    | Configura área sensível e montagem invertida                            |
+| ApplyTransform()       | uint16_t x_in, y_in, &x_out, &y_out | void    | Aplica escala e inversão de coordenadas scaleX/scaleY              |                            
 
 ## Ciclo de Vida das Variáveis
 
@@ -270,6 +272,38 @@ struct TouchHistory {
 3. Eventos válidos são gravados em `_eventBuffer` com coordenadas transformadas
 
 - `_touchcount` e `_newtouch` atualizados
+
+## Fluxo de Execução de ProcessTouchEvents()
+
+  1. Itera sobre _touchPoints[]:
+     - Identifica cada ponto ativo (Press ou Change)
+     - Compara com _history[i] para detectar DOWN, MOVE ou UP
+
+  2. Debounce espacial:
+     - Calcula deslocamento (dx, dy) entre posição atual e anterior
+     - Só considera MOVE se ultrapassar FT_TOUCH_DEBOUNCE_PX
+  
+  3. Debounce temporal:
+     - Considera delta = now - hist.lastSeen
+     - MOVE só é registrado se delta > _transition_time_ms ou debounce desabilitado
+
+  4. Liberação (UP):
+     - Se evento Release ou timeout > FT_TOUCH_TIMEOUT_MS
+     - _history[i].active é marcado como false
+     - _touchcount--
+
+  5. Atualiza _eventBuffer[]:
+     - Armazena id, evento, transição e coordenadas transformadas
+     - _eventBuffer.count++
+
+  6. Flag _newtouch:
+     - True se algum toque ainda está ativo
+     - False quando todos os toques foram consumidos
+
+<b>Exemplo de fluxo de toque:</b>
+- Toque DOWN: _history.active=false → DOWN, _touchcount++, _newtouch=true
+- Movimento MOVE: _history.active=true + deslocamento + debounce ok → MOVE, _history.prev atualizado
+- Liberação UP: _history.active=true + evento Release ou timeout → UP, _touchcount--, _newtouch atualizado
 
 ## Callback e Polling
 

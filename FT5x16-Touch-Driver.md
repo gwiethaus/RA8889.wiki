@@ -3,40 +3,52 @@
 ## ⚙️ Fluxo do Sistema (Arquitetura da Leitura de Toque)
 
 ```text
-+-----------------+
+┌─────────────────┐
 |   Hardware      |
 |   FT5x16 Touch  |
-+--------+--------+
+└─────────────────┘
          |
-         v
-+--------+--------+
+         ▼
+┌─────────────────┐
 |  getTouches()   | ← Lê dados crus do hardware via I2C
-+--------+--------+
+└─────────────────┘
          |
-         v
-+--------+--------------+
+         ▼
+┌───────────────────────┐
 | ProcessTouchEvents()  |
 | - Analisa eventos     |
 | - Debounce temporal   |
 | - Debounce espacial   |
 | - Atualiza histórico  |
-+--------+--------------+
+└───────────────────────┘
          |
-         v
-+--------+---------+
+         ▼
+┌──────────────────┐
 |   _eventBuffer   | ← Armazena eventos lógicos: DOWN, MOVE, UP
-+--------+---------+
+└──────────────────┘
          |
-         v
-+--------+--------+
+         ▼
+┌─────────────────┐
 |    Poll()       | ← Atualiza buffer e dispara callback
-+--------+--------+
+└─────────────────┘
          |
-         v
-+--------+--------+
+         ▼
+┌─────────────────┐
 | User Callback   | ← Recebe eventos já processados
-+-----------------+
+└─────────────────┘
 ```
+
+💬 <b>Explicação resumida<b/>
+
+
+|Etapa                   | Função / Módulo     | Descrição detalhada                            |
+|:-----------------------|:--------------------|:-----------------------------------------------|
+|1️⃣ Hardware             | FT5x16 | Controlador de toque capacitivo que comunica via barramento I2C, fornecendo posições brutas (x, y) e o número de toques detectados. |
+|2️⃣ getTouches()         | Driver de leitura   | Lê os registros do FT5x16 e preenche o vetor interno touchPoints[] com dados crus, sem interpretação lógica. |
+|3️⃣ ProcessTouchEvents() | Núcleo lógico       | Converte dados crus em eventos lógicos (TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP). Aplica filtros de debounce temporal e espacial, atualiza o _history[], e grava os resultados no _eventBuffer. |
+|4️⃣ _eventBuffer         | Buffer de eventos   | Estrutura intermediária que armazena apenas os eventos válidos e já transformados. É lido pelo sistema principal ou pelo Poll(). |
+|5️⃣ Poll()               | Camada de aplicação | Coordena a leitura completa do ciclo: limpa o buffer anterior, chama getTouches(), processa eventos e, se houver callback habilitado, dispara um evento por toque detectado. |
+|6️⃣ User Callback        | Aplicação do usuário| Função definida externamente que recebe cada evento processado (ex: para atualizar uma interface gráfica, acionar botões, etc). |
 
 ## ⚙️ Fluxo interno da função `ProcessTouchEvents()`
 

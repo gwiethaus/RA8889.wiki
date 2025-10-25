@@ -12,6 +12,44 @@ O driver separa <b>eventos crus do hardware</b> (`touchPoints`) dos <b>eventos l
 
 # 2. Arquitetura Geral
 
+## Estruturas de Dados e Enums
+
+```cpp
+struct TouchPoint {
+    uint16_t x, y;
+    uint8_t id;
+    uint8_t weight;
+    TouchEvent event;
+    void reset() { x=0; y=0; id=0; weight=0; event=TouchEvent::Unknown; }
+};
+```
+
+```cpp
+struct TouchHistory {
+    bool active;
+    uint32_t lastSeen;
+    TouchPoint prev;
+    void reset() { active=false; lastSeen=0; prev.reset(); }
+};
+```
+
+```cpp
+struct TouchEventBuffer {
+    struct Event { uint8_t id; uint16_t x,y; TouchEvent event; TouchTransition transition; } events[FT5316_MAX_TOUCHES];
+    uint8_t count;
+    void reset() { count=0; for(uint8_t i=0;i<FT5316_MAX_TOUCHES;i++) events[i]={0,0,0,TouchEvent::Unknown,TouchTransition::TOUCH_NONE}; }
+};
+```
+
+```cpp
+enum class TouchEvent { Unknown, Press, Release, Change };
+```
+
+```cpp
+enum class TouchTransition { TOUCH_NONE, TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP };
+```
+
+
 ## ⚙️ Fluxo do Sistema (Arquitetura da Leitura de Toque)
 
 ```text
@@ -255,7 +293,41 @@ struct TouchHistory {
   - Aplicar debounce temporal e espacial
   - Determinar transições TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP
 
-<b>Fluxo em ProcessTouchEvents()</b>
+## Regras de Execução de ProcessTouchEvents()
+
+  1. Execução para cada ponto `_maxmultitouch`
+
+  2. Itera sobre _touchPoints[]:
+     - Identifica cada ponto ativo (Press ou Change)
+     - Compara com _history[i] para detectar DOWN, MOVE ou UP
+
+  3. Debounce espacial:
+     - Calcula deslocamento (dx, dy) entre posição atual e anterior
+     - Só considera MOVE se ultrapassar FT_TOUCH_DEBOUNCE_PX
+  
+  4. Debounce temporal:
+     - Considera delta = now - hist.lastSeen
+     - MOVE só é registrado se delta > _transition_time_ms ou debounce desabilitado
+
+  5. Liberação (UP):
+     - Se evento Release ou timeout > FT_TOUCH_TIMEOUT_MS
+     - _history[i].active é marcado como false
+     - _touchcount--
+
+  6. Atualiza _eventBuffer[]:
+     - Armazena id, evento, transição e coordenadas transformadas
+     - _eventBuffer.count++
+
+  7. Flag _newtouch:
+     - True se algum toque ainda está ativo
+     - False quando todos os toques foram consumidos
+
+<b>Exemplo de fluxo de toque:</b>
+- Toque DOWN: _history.active=false → DOWN, _touchcount++, _newtouch=true
+- Movimento MOVE: _history.active=true + deslocamento + debounce ok → MOVE, _history.prev atualizado
+- Liberação UP: _history.active=true + evento Release ou timeout → UP, _touchcount--, _newtouch atualizado
+
+## Fluxo de Execução de ProcessTouchEvents()
 
 1. Para cada ponto (`_maxmultitouch`):
 
@@ -272,42 +344,6 @@ struct TouchHistory {
 3. Eventos válidos são gravados em `_eventBuffer` com coordenadas transformadas
 
 - `_touchcount` e `_newtouch` atualizados
-
-## Fluxo de Execução de ProcessTouchEvents()
-
-  1. Fluxo para para cada ponto `_maxmultitouch`
-
-  1. Itera sobre _touchPoints[]:
-     - Identifica cada ponto ativo (Press ou Change)
-     - Compara com _history[i] para detectar DOWN, MOVE ou UP
-
-  2. Debounce espacial:
-     - Calcula deslocamento (dx, dy) entre posição atual e anterior
-     - Só considera MOVE se ultrapassar FT_TOUCH_DEBOUNCE_PX
-  
-  3. Debounce temporal:
-     - Considera delta = now - hist.lastSeen
-     - MOVE só é registrado se delta > _transition_time_ms ou debounce desabilitado
-
-  4. Liberação (UP):
-     - Se evento Release ou timeout > FT_TOUCH_TIMEOUT_MS
-     - _history[i].active é marcado como false
-     - _touchcount--
-
-  5. Atualiza _eventBuffer[]:
-     - Armazena id, evento, transição e coordenadas transformadas
-     - _eventBuffer.count++
-
-  6. Flag _newtouch:
-     - True se algum toque ainda está ativo
-     - False quando todos os toques foram consumidos
-
-<b>Exemplo de fluxo de toque:</b>
-- Toque DOWN: _history.active=false → DOWN, _touchcount++, _newtouch=true
-- Movimento MOVE: _history.active=true + deslocamento + debounce ok → MOVE, _history.prev atualizado
-- Liberação UP: _history.active=true + evento Release ou timeout → UP, _touchcount--, _newtouch atualizado
-
-
 
 ## Callback e Polling
 
@@ -329,6 +365,46 @@ void myTouchCallback(const TouchEvent_t& evt, uint8_t index, uint8_t total)
 
 - `_newtouch` → true se há pelo menos um toque ativo
 - `_touchcount` → número de toques ativos
+
+## Configurações e Parâmetros
+
+| Parâmetro/Flag        | Função / Efeito                               |
+|:----------------------|:----------------------------------------------|
+|_allowmultitouch       | Habilita múltiplos toques simultâneos         |
+|_numtouchesallow       | Quantidade máxima de toques processados       |
+|_debouncetouch         | Ativa/desativa debounce temporal              |
+|_transition_time_ms    | Tempo mínimo entre transições DOWN → MOVE     |
+|_inverted_mount        | Espelha coordenadas se tela montada invertida |
+|_width/_height         | Área de touch definida (coordenadas cruas)    |
+|_dispwidth/_dispheight | Área de display para escala                   |
+
+## Exemplos de Uso de funções
+
+```cpp
+FT touch(21, 22, 18, 19);   // SDA, SCL, INT, RST
+
+void setup() {
+    Serial.begin(115200);
+    touch.Begin(0x38);       // Endereço I2C
+    touch.setDisplayArea(800, 480);
+    touch.AllowMultitouch(true);
+}
+
+void loop() {
+    touch.Poll();            // Atualiza toques e dispara callbacks
+    uint16_t x, y;
+    if (touch.SampleTouch(1, &x, &y)) {
+        Serial.printf("Toque 1: x=%u, y=%u\n", x, y);
+    }
+}
+```
+
+## 8. Casos Especiais
+
+- Polling vs ISR: _useinterrupt determina se o driver reage via ISR ou polling
+- Debounce: controle tanto espacial (px) quanto temporal (ms)
+- Timeout: toques não liberados são considerados UP após FT_TOUCH_TIMEOUT_MS
+- Montagem invertida: _inverted_mount espelha e aplica escala correta
 
 
 

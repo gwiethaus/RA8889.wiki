@@ -115,12 +115,12 @@ struct TouchHistory {
 
 1. Para cada ponto (`_maxmultitouch`):
 
-- Se Press ou Change:
+- Se `TouchEvent::Press` ou `TouchEvent::Change`:
   - Se `!hist.active` → TOUCH_DOWN
   - Se `hist.active` → calcula deslocamento (dx, dy)
     - Se deslocamento > limite e tempo > _transition_time_ms → TOUCH_MOVE
 
-- Se `Release`:
+- Se `TouchEvent::Release`:
   - Se `hist.active` → TOUCH_UP
 
 2. Timeout: se ativo e tempo desde `lastSeen` > FT_TOUCH_TIMEOUT_MS → TOUCH_UP

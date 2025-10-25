@@ -85,39 +85,31 @@
 
 <b>Fluxo em ProcessTouchEvents()</b>
 
-Para cada ponto (_maxmultitouch):
+1. Para cada ponto (`_maxmultitouch`):
 
-Se Press ou Change:
+- Se Press ou Change:
+  - Se `!hist.active` → TOUCH_DOWN
+  - Se `hist.active` → calcula deslocamento (dx, dy)
+    - Se deslocamento > limite e tempo > _transition_time_ms → TOUCH_MOVE
 
-Se !hist.active → TOUCH_DOWN
+- Se `Release`:
+  - Se `hist.active` → TOUCH_UP
 
-Se hist.active → calcula deslocamento (dx, dy)
+2. Timeout: se ativo e tempo desde lastSeen > FT_TOUCH_TIMEOUT_MS → TOUCH_UP
 
-Se deslocamento > limite e tempo > _transition_time_ms → TOUCH_MOVE
-
-Se Release:
-
-Se hist.active → TOUCH_UP
-
-Timeout: se ativo e tempo desde lastSeen > FT_TOUCH_TIMEOUT_MS → TOUCH_UP
-
-Eventos válidos são gravados em _eventBuffer com coordenadas transformadas
+3. Eventos válidos são gravados em _eventBuffer com coordenadas transformadas
 
 _touchcount e _newtouch atualizados
 
-Página 4: Callback e Polling
+# Callback e Polling
 
-Poll()
+- Poll()
+  - Limpa _eventBuffer
+  - Chama getTouches() → atualiza touchPoints crus
+  - Chama ProcessTouchEvents() → preenche buffer com eventos lógicos
+  - Dispara callback para cada evento processado
 
-Limpa _eventBuffer
-
-Chama getTouches() → atualiza touchPoints crus
-
-Chama ProcessTouchEvents() → preenche buffer com eventos lógicos
-
-Dispara callback para cada evento processado
-
-User Callback
+- User Callback
 
 
 

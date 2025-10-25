@@ -65,6 +65,60 @@
 
 # Buffers e History
 
+<b>_eventBuffer</b>
+
+- Estrutura que armazena eventos processados: DOWN, MOVE, UP.
+- count → número de eventos válidos no ciclo.
+- Resetado no início de Poll().
+
+<b>_history</b>
+
+- Mantém estado anterior de cada ponto de toque:
+  - `active` → se o toque está ativo
+  - `lastSeen` → timestamp da última mudança
+  - `prev` → última posição e evento
+
+- Usado para:
+  - Evitar múltiplos eventos por flicks rápidos
+  - Aplicar debounce temporal e espacial
+  - Determinar transições TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP
+
+<b>Fluxo em ProcessTouchEvents()</b>
+
+Para cada ponto (_maxmultitouch):
+
+Se Press ou Change:
+
+Se !hist.active → TOUCH_DOWN
+
+Se hist.active → calcula deslocamento (dx, dy)
+
+Se deslocamento > limite e tempo > _transition_time_ms → TOUCH_MOVE
+
+Se Release:
+
+Se hist.active → TOUCH_UP
+
+Timeout: se ativo e tempo desde lastSeen > FT_TOUCH_TIMEOUT_MS → TOUCH_UP
+
+Eventos válidos são gravados em _eventBuffer com coordenadas transformadas
+
+_touchcount e _newtouch atualizados
+
+Página 4: Callback e Polling
+
+Poll()
+
+Limpa _eventBuffer
+
+Chama getTouches() → atualiza touchPoints crus
+
+Chama ProcessTouchEvents() → preenche buffer com eventos lógicos
+
+Dispara callback para cada evento processado
+
+User Callback
+
 
 
 

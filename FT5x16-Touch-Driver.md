@@ -67,11 +67,39 @@
 
 <b>_eventBuffer</b>
 
+```cpp
+struct TouchEventBuffer {
+  TouchEventInfo events[FT5316_MAX_TOUCHES];
+  uint8_t count;                            
+  
+  void reset() {
+    count = 0;
+    for (uint8_t i = 0; i < FT5316_MAX_TOUCHES; i++) {
+      events[i].reset();
+    }
+  }
+};
+```
+
 - Estrutura que armazena eventos processados: DOWN, MOVE, UP.
 - count → número de eventos válidos no ciclo.
 - Resetado no início de Poll().
 
 <b>_history</b>
+
+```cpp
+struct TouchHistory {
+    bool active = false;
+    uint32_t lastSeen = 0;
+    TouchPoint prev{};
+
+    void reset() {
+      active = false;
+      lastSeen = 0;
+      prev = {0, 0, 0, 0, TouchEvent::Unknown};
+    }
+};
+```
 
 - Mantém estado anterior de cada ponto de toque:
   - `active` → se o toque está ativo
@@ -95,31 +123,32 @@
 - Se `Release`:
   - Se `hist.active` → TOUCH_UP
 
-2. Timeout: se ativo e tempo desde lastSeen > FT_TOUCH_TIMEOUT_MS → TOUCH_UP
+2. Timeout: se ativo e tempo desde `lastSeen` > FT_TOUCH_TIMEOUT_MS → TOUCH_UP
 
-3. Eventos válidos são gravados em _eventBuffer com coordenadas transformadas
+3. Eventos válidos são gravados em `_eventBuffer` com coordenadas transformadas
 
-_touchcount e _newtouch atualizados
+- `_touchcount` e `_newtouch` atualizados
 
 # Callback e Polling
 
-- Poll()
+- <b>Poll()</b>
   - Limpa _eventBuffer
   - Chama getTouches() → atualiza touchPoints crus
   - Chama ProcessTouchEvents() → preenche buffer com eventos lógicos
   - Dispara callback para cada evento processado
 
-- User Callback
+- <b>User Callback</b>
 
-``cpp
+```cpp
 void myTouchCallback(const TouchEvent_t& evt, uint8_t index, uint8_t total)
 {
     Serial.printf("Evento %u/%u: id=%u x=%u y=%u type=%u\n",
                   index+1, total, evt.id, evt.x, evt.y, (uint8_t)evt.transition);
 }
-``
+```
 
-
+- `_newtouch` → true se há pelo menos um toque ativo
+- `_touchcount` → número de toques ativos
 
 
 

@@ -8,7 +8,7 @@ Através de uso de interface OOP podemos escolher facilmente o tipo de barrament
 
 Quando utilzia um comando de escrita ou leitura o barramento fica bloqueado moemtnaneamente para a transferencia através do pino CS (Chip Select). O pino CS escolhido é o que seleciona o dispostivio para ser usado quando estiver em LOW e liberado apra outro quandoe stiver em HIGH. A transação indica quando o barramento está sendo endereçado para o CS ativo (LOW) para um determinado dispositivo.
 
-Esta função quando em utilziação marca com `_spi_startwrite = true`, indicando que a transação precisa ser finalizada com ==EndWrite()== e qualqeur outra função que se utilziae de transação irá verificar internamente com ChechTransation() se a transação esta ativa e se iniciou _spi_startwrite  = true. 
+Esta função quando em utilziação marca com `_spi_startwrite = true`, indicando que a transação precisa ser finalizada com == EndWrite() == e qualqeur outra função que se utilziae de transação irá verificar internamente com ChechTransation() se a transação esta ativa e se iniciou _spi_startwrite  = true. 
 
 ```cpp
 bool Bus_SPI::StartWrite(void)

@@ -453,11 +453,11 @@ void loop() {
 
 ### 1️⃣ Estruturas principais
 
-|Estrutura | Função | Observações |
-|:---------|:-===---|:------------|
-|touchPoints[] | Armazena toques crus lidos do hardware (coordenadas, ID, peso, evento). | Atualizado por getTouches() antes do processamento lógico.
-|_history[] | Mantém estado lógico anterior de cada ponto de toque (ativo, última posição, tempo). | Usado para determinar DOWN, MOVE e UP, evitando |“flutuações” por leitura rápida.
-|_eventBuffer | Buffer de eventos processados, que serão retornados ao usuário ou callbacks. | Contém evento lógico, posição transformada, transição (TOUCH_DOWN, MOVE, UP).
+|Estrutura      | Função                                                                  | Observações |
+|:--------------|:------------------------------------------------------------------------|:------------|
+|touchPoints[]  | Armazena toques crus lidos do hardware (coordenadas, ID, peso, evento). | Atualizado por getTouches() antes do processamento lógico.
+|_history[]     | Mantém estado lógico anterior de cada ponto de toque (ativo, última posição, tempo). | Usado para determinar DOWN, MOVE e UP, evitando |“flutuações” por leitura rápida.
+|_eventBuffer   | Buffer de eventos processados, que serão retornados ao usuário ou callbacks. | Contém evento lógico, posição transformada, transição (TOUCH_DOWN, MOVE, UP).
 
 <b>Notas importantes</b>
 - `_touchcount` → número de toques ativos atualmente.

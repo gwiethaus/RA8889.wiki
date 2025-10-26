@@ -53,49 +53,75 @@ enum class TouchTransition { TOUCH_NONE, TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP };
 ## ⚙️ Fluxo do Sistema (Arquitetura da Leitura de Toque)
 
 ```text
-┌─────────────────┐
-|   Hardware      |
-|   FT5x16 Touch  |
-└─────────────────┘
-         |
-         ▼
-┌─────────────────┐
-|  getTouches()   | ← Lê dados crus do hardware via I2C
-└─────────────────┘
-         |
-         ▼
-┌─────────────────┐
-|  touchPoints[]  | ← Dados crus do controlador
-└─────────────────┘
-         |
-         ▼
-┌───────────────────────┐
-| ProcessTouchEvents()  | ← Aplica debounce, timeout, histórico
-| - Analisa eventos     |
-| - Debounce temporal   |
-| - Debounce espacial   |
-| - Atualiza histórico  |
-└───────────────────────┘
-         |
-         ▼
-┌──────────────────┐
-|   _history[]     | ← Armazena memória de estado de cada toque
-└──────────────────┘
-         |
-         ▼
-┌──────────────────┐
-|  _eventBuffer[]  | ← Armazena eventos lógicos: DOWN, MOVE, UP
-└──────────────────┘
-         |
-         ▼
-┌─────────────────┐
-|    Poll()       | ← Atualiza buffer e dispara callback
-└─────────────────┘
-         |
-         ▼
-┌─────────────────┐
-| User Callback   | ← Recebe eventos já processados
-└─────────────────┘
+          ┌─────────────────┐
+          |   Hardware      |
+          |   FT5x16 Touch  |
+          └─────────────────┘
+                  | ← Lê dados crus do hardware via I2C 0x03..0x08 (Touch1..Touch5)
+                  ▼
+┌───────────────────────────────────────────┐
+|  getTouches()                             |
+|───────────────────────────────────────────|
+| - Lê FT_TD_STATUS (n toques)              |─────────────────────────┐
+| - Limita por _numtouchesallow/_allowMulti |                         |
+| - Lê dados brutos de cada toque           |                         |
+|   (X, Y, ID, weight, evento)              |                         | 
+| - - Atualiza touchPoints[]                |                         |
+└───────────────────────────────────────────┘                         |
+                  |                                                   |
+                  ▼                                                   | 
+         ┌─────────────────┐                                          |
+         |  touchPoints[]  | ← Dados crus do controlador              |
+         └─────────────────┘                                          |
+                  |                                                   |
+                  ▼                                                   |
+┌─────────────────────────────────────────────────┐                   |
+| ProcessTouchEvents()                            | <─────────────────┘
+|─────────────────────────────────────────────────|
+| - Analisa eventos                               |
+| - Debounce temporal                             |
+| - Debounce espacial                             |
+| - Atualiza histórico                            |
+|─────────────────────────────────────────────────|
+| Para cada touchPoints[i]:                       |
+| - Compara com _history[i]                       |
+| - Detecta transição:                            |
+|   TOUCH_DOWN / TOUCH_MOVE / TOUCH_UP            |            ┌──────────────────┐
+| - Atualiza _history[i] (active, lastSeen, prev) | ──────────>|   _history[]     | ← Armazena memória de estado de cada toque
+| - Aplica ApplyTransform(x,y → evt.x, evt.y)     |            └──────────────────┘
+| - Salva evento em _eventBuffer[]                |
+| - Atualiza _touchcount e _newtouch              |
+└─────────────────────────────────────────────────┘
+                  |
+                  ▼
+        ┌──────────────────┐
+        |  _eventBuffer[]  | ← Armazena eventos lógicos: DOWN, MOVE, UP
+        └──────────────────┘
+                  |
+                  ▼
+┌─────────────────────────────────────────────────┐
+|                  Poll()                         | ← Atualiza buffer e dispara callback
+|─────────────────────────────────────────────────|
+| 1. _eventBuffer.reset()                         |
+| 2. getTouches()                                 |
+| 3. ProcessTouchEvents()                         |
+| 4. Dispara callbacks:                           |
+|    for i in _eventBuffer.count:                 |
+|      if (_UserCallback && _callbackenable)      |
+|         _UserCallback(_eventBuffer[i])          |
+| 5. Atualiza _newtouch = (_touchcount > 0)       | 
+└─────────────────────────────────────────────────┘
+                |
+                ▼
+     ┌─────────────────────────────────────┐
+     |        Usuário / Aplicação          | ← Recebe eventos já processados
+     |─────────────────────────────────────|
+     | - Define Callback de usuário        |
+     | - Pode chamar SampleTouch(i, &x,&y) |
+     |   - Consome eventos (TOUCH_UP)      |
+     |   - Aplica ApplyTransform()         |
+     | - Recebe Callback para cada evento  |
+     └─────────────────────────────────────┘
 ```
 
 💬 <b>Explicação resumida<b/>
@@ -103,7 +129,7 @@ enum class TouchTransition { TOUCH_NONE, TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP };
 |Etapa                      | Função / Módulo       | Descrição detalhada                            |
 |:--------------------------|:----------------------|:-----------------------------------------------|
 |1️⃣ Hardware                | FT5x16 | Controlador de toque capacitivo que comunica via barramento I2C, fornecendo posições brutas (x, y) e o número de toques detectados. |
-|2️⃣ getTouches()            | Driver de leitura     | Lê os registros do FT5x16 e preenche o vetor interno touchPoints[] com dados crus, sem interpretação lógica. |
+|2️⃣ getTouches()            | Driver de leitura     | Lê os registros do FT5x16 e preenche o vetor interno touchPoints[] com dados crus, sem \ interpretação lógica. |
 |3️⃣ ProcessTouchEvents()    | Núcleo lógico         | Converte dados crus em eventos lógicos (TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP). Aplica filtros de debounce temporal e espacial, atualiza o _history[], e grava os resultados no _eventBuffer. |
 |4️⃣ _eventBuffer            | Buffer de eventos     | Estrutura intermediária que armazena apenas os eventos válidos e já transformados. É lido pelo sistema principal ou pelo Poll(). |
 |5️⃣ Poll()                  | Camada de aplicação   | Coordena a leitura completa do ciclo: limpa o buffer anterior, chama getTouches(), processa eventos e, se houver callback habilitado, dispara um evento por toque detectado. |

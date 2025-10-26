@@ -204,7 +204,7 @@ enum class TouchTransition { TOUCH_NONE, TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP };
 - _newtouch  → Flag global que indica novo toque ou movimento
 - scaleX/scaleY → Fatores de transformação de coordenadas
 
-## Descrição de Blocos
+## ⚙️ Descrição de Blocos
 
 | Bloco                | Função              | Detalhes                                          |
 |:---------------------|:--------------------|:--------------------------------------------------|
@@ -215,7 +215,7 @@ enum class TouchTransition { TOUCH_NONE, TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP };
 | Poll()               | Loop principal      | Atualiza buffer e dispara callback se habilitado  |
 | User Callback        | Aplicação           | Recebe eventos transformados e processados        |
 
-# Funções Principais
+## ⚙️ Funções Principais
 
 | Função                 | Parâmetro                      | Retorno | Descrição
 |:-----------------------|:-------------------------------|:--------|:------------------------------------------------------------------------|
@@ -234,7 +234,7 @@ enum class TouchTransition { TOUCH_NONE, TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP };
 | setTouchArea()         | uint16_t w, h, bool inverted   | void    | Configura área sensível e montagem invertida                            |
 | ApplyTransform()       | uint16_t x_in, y_in, &x_out, &y_out | void    | Aplica escala e inversão de coordenadas scaleX/scaleY              |                            
 
-## Ciclo de Vida das Variáveis
+## ⚙️ Ciclo de Vida das Variáveis
 
 | Variável/Struct        | Inicialização               | Atualização                                   | Uso principal                                  |
 |:-----------------------|:----------------------------|:----------------------------------------------|:-----------------------------------------------|
@@ -245,7 +245,7 @@ enum class TouchTransition { TOUCH_NONE, TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP };
 | _newtouch              | false                       | Setado por ISR ou ProcessTouchEvents()        | Indica toque novo                              |
 | scaleX/scaleY          | calculado via ScaleFactor() | recalculado em setTouchArea()/setDisplayArea()| Transformação de coordenadas                   |
 
-## Buffers e History
+## ⚙️ Buffers e History
 
 <b>_eventBuffer</b>
 
@@ -293,7 +293,7 @@ struct TouchHistory {
   - Aplicar debounce temporal e espacial
   - Determinar transições TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP
 
-## Regras de Execução de ProcessTouchEvents()
+## ⚙️ Regras de Execução de ProcessTouchEvents()
 
   1. Execução para cada ponto `_maxmultitouch`
 
@@ -327,7 +327,7 @@ struct TouchHistory {
 - Movimento MOVE: _history.active=true + deslocamento + debounce ok → MOVE, _history.prev atualizado
 - Liberação UP: _history.active=true + evento Release ou timeout → UP, _touchcount--, _newtouch atualizado
 
-## Fluxo de Execução de ProcessTouchEvents()
+## ⚙️ Fluxo de Execução de ProcessTouchEvents()
 
 1. Para cada ponto (`_maxmultitouch`):
 
@@ -345,7 +345,7 @@ struct TouchHistory {
 
 - `_touchcount` e `_newtouch` atualizados
 
-## Callback e Polling
+## ⚙️ Callback e Polling
 
 - <b>Poll()</b>
   - Limpa _eventBuffer
@@ -366,7 +366,7 @@ void myTouchCallback(const TouchEvent_t& evt, uint8_t index, uint8_t total)
 - `_newtouch` → true se há pelo menos um toque ativo
 - `_touchcount` → número de toques ativos
 
-## Configurações e Parâmetros
+## ⚙️ Configurações e Parâmetros
 
 | Parâmetro/Flag        | Função / Efeito                               |
 |:----------------------|:----------------------------------------------|
@@ -406,10 +406,135 @@ void loop() {
 - Timeout: toques não liberados são considerados UP após FT_TOUCH_TIMEOUT_MS
 - Montagem invertida: _inverted_mount espelha e aplica escala correta
 
+## 9. Apêndice A – Fluxo de eventos de toque
 
+### 1️⃣ Estruturas principais
 
+|Estrutura | Função | Observações |
+|:---------|:-===---|:------------|
+|touchPoints[] | Armazena toques crus lidos do hardware (coordenadas, ID, peso, evento). | Atualizado por getTouches() antes do processamento lógico.
+|_history[] | Mantém estado lógico anterior de cada ponto de toque (ativo, última posição, tempo). | Usado para determinar DOWN, MOVE e UP, evitando |“flutuações” por leitura rápida.
+|_eventBuffer | Buffer de eventos processados, que serão retornados ao usuário ou callbacks. | Contém evento lógico, posição transformada, transição (TOUCH_DOWN, MOVE, UP).
 
+<b>Notas importantes</b>
+- `_touchcount` → número de toques ativos atualmente.
+- `_newtouch` → flag global que indica se há toques não processados.
 
+### 2️⃣ Passo a passo do ProcessTouchEvents()
+
+A. Loop principal por ponto de toque (for i = 0.._maxmultitouch-1)
+1. Pega toque atual: curr = touchPoints[i]
+2. Pega histórico: hist = _history[i]
+3. Inicializa transição: trans = TOUCH_NONE
+4. Verifica estado do toque atual:
+   - Press ou Change → toque ativo
+   - Release → toque liberado
+   - Nenhum evento → possível timeout
+
+B. Casos de evento
+
+1. Toque novo (hist.active == false e curr.event == Press/Change)
+
+|Passo               | Ação / Atualização |
+|:-------------------|:-------------------|
+|Detecta toque ativo | trans = TOUCH_DOWN |
+|Atualiza histórico  | hist.active = true, hist.prev = curr, hist.lastSeen = now |
+|Atualiza flags      | _touchcount++, _newtouch = true |
+|Buffer de eventos   | Adiciona entrada com curr.x/y transformado via ApplyTransform() |
+
+2. Toque em movimento (hist.active == true e curr.event == Press/Change)
+
+|Passo                     | Ação / Atualização |
+|:-------------------------|:-------------------|
+|Calcula deslocamento      | dx =               |
+|Verifica movimento mínimo | Se `dx > FT_TOUCH_DEBOUNCE_PX  |
+|Aplica debounce temporal  | Se _debouncetouch == false ou delta > _transition_time_ms |
+|Atualiza histórico        | hist.prev = curr, hist.lastSeen = now |
+|Evento	                   | trans = TOUCH_MOVE |
+|Buffer                    | Adiciona entrada processada |
+
+3. Toque liberado (curr.event == Release)
+
+|Passo                     | Ação / Atualização |
+|:-------------------------|:-------------------|
+|Verifica histórico ativo  |hist.active == true |
+|Marca transição           |trans = TOUCH_UP    |
+|Atualiza histórico        |hist.active = false, hist.prev = curr, hist.lastSeen = now |
+|Atualiza flags            |_touchcount-- |
+|Buffer                    |Adiciona entrada processada |
+
+4. Nenhum evento → Timeout (curr.event != Press/Change/Release)
+
+|Passo                     | Ação / Atualização |
+|:-------------------------|:-------------------|
+|Verifica histórico ativo  |hist.active == true |
+|Calcula tempo inativo     |delta = now - hist.lastSeen |
+|Timeout detectado         | delta > FT_TOUCH_TIMEOUT_MS → trans = TOUCH_UP, hist.active = false |
+|Atualiza flags            |_touchcount--               |
+|Buffer                    |Adiciona entrada processada |
+
+### 3️⃣ Atualização final do buffer e flags
+
+1. Cada trans != TOUCH_NONE → adiciona _eventBuffer.events[_eventBuffer.count]
+2. Aplica ApplyTransform() para coordenadas X/Y (escala + espelhamento)
+3. Incrementa _eventBuffer.count
+4. Ao final, _newtouch = (_touchcount > 0)
+
+## 4️⃣ Exemplo simulado (1 dedo)
+
+```vbnet
+Loop 1: dedo toca
+curr.event = Press
+hist.active = false
+trans = TOUCH_DOWN
+_eventBuffer: [DOWN @ (100,200)]
+_touchcount = 1
+_newtouch = true
+
+Loop 2: dedo move
+curr.event = Change
+dx/dy > debounce
+trans = TOUCH_MOVE
+_eventBuffer: [DOWN @ (100,200), MOVE @ (105,205)]
+_touchcount = 1
+
+Loop 3: dedo solta
+curr.event = Release
+hist.active = true
+trans = TOUCH_UP
+_eventBuffer: [DOWN, MOVE, UP]
+_touchcount = 0
+_newtouch = false
+```
+
+### 5️⃣ Exemplo com multi-toque (2 dedos, _allowmultitouch = true)
+
+```vbnet
+Loop 1: dois dedos tocam
+touchPoints[0].event = Press
+touchPoints[1].event = Press
+_eventBuffer: [DOWN @ d1, DOWN @ d2]
+_touchcount = 2
+_newtouch = true
+
+Loop 2: movimento de ambos
+touchPoints[0].event = Change
+touchPoints[1].event = Change
+_eventBuffer: [DOWN d1, DOWN d2, MOVE d1, MOVE d2]
+
+Loop 3: dedo 1 solta
+touchPoints[0].event = Release
+touchPoints[1].event = Change
+_eventBuffer: [DOWN d1, DOWN d2, MOVE d1, MOVE d2, UP d1, MOVE d2]
+_touchcount = 1
+_newtouch = true
+
+Loop 4: dedo 2 solta
+touchPoints[1].event = Release
+_eventBuffer: [..., UP d2]
+_touchcount = 0
+_newtouch = false
+```
 
 
 

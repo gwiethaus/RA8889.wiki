@@ -4,11 +4,11 @@ Através de uso de interface OOP podemos escolher facilmente o tipo de barrament
 
 # Classe Bus_SPI
 
-É possível fazer o controle quando se deseja que o barramento SPI opere em modo de transferencia de volume de dados ou que fique sempre ativo durante o tempo de vida da aplicação. Para este controle de utilzia de duas variaveis itenrnas _spi_begintransaction que indica quando a execucao de um beginTransaction() foi executado e esta ativo e _spi_startwrite quando indica que um bloco de escrita foi ativo através do uso da função StartWrite()/EndWrite().
+É possível fazer o controle quando se deseja que o barramento SPI opere em modo de transferência de volume de dados ou que fique sempre ativo durante o tempo de vida da aplicação. Para este controle de utiliza de duas variáveis internas `_spi_begintransaction` que indica quando a execução de um `beginTransaction()` foi executado e esta ativo e `_spi_startwrite` quando indica que um bloco de escrita foi ativo através do uso da função `StartWrite()`/`EndWrite()`.
 
-Quando utilzia um comando de escrita ou leitura o barramento fica bloqueado moemtnaneamente para a transferencia através do pino CS (Chip Select). O pino CS escolhido é o que seleciona o dispostivio para ser usado quando estiver em LOW e liberado apra outro quandoe stiver em HIGH. A transação indica quando o barramento está sendo endereçado para o CS ativo (LOW) para um determinado dispositivo.
+Quando utiliza um comando de escrita ou leitura o barramento fica bloqueado momentaneamente para a transferência através do pino CS (Chip Select). O pino CS escolhido é o que seleciona o dispositivo para ser usado quando estiver em LOW e liberado para outro quando estiver em HIGH. A transação indica quando o barramento está sendo endereçado para o CS ativo (LOW) para um determinado dispositivo.
 
-Esta função quando em utilziação marca com `_spi_startwrite = true`, indicando que a transação precisa ser finalizada com == EndWrite() == e qualqeur outra função que se utilziae de transação irá verificar internamente com ChechTransation() se a transação esta ativa e se iniciou _spi_startwrite  = true. 
+Esta função quando em utilização marca com `_spi_startwrite = true`, indicando que a transação precisa ser finalizada com `EndWrite()` e qualquer outra função que se utiliza de transação irá verificar internamente com `CheckTransation()` se a transação esta ativa e se iniciou `_spi_startwrite  = true`. 
 
 ```cpp
 bool Bus_SPI::StartWrite(void)
@@ -24,7 +24,7 @@ bool Bus_SPI::StartWrite(void)
 }
 ```
 
-A função EndWrite() indica quando uma transação esta ativa e finalzia ela, e desta forma _spi_transaction = false, finalziando o bloco de transferencia em volume (Bulk) via SPI.
+A função `EndWrite()` indica quando uma transação esta ativa e finaliza ela, e desta forma `_spi_transaction = false`, finalizando o bloco de transferência em volume (Bulk) via SPI.
 
 ```cpp
 void Bus_SPI::EndWrite(void)
@@ -37,7 +37,7 @@ void Bus_SPI::EndWrite(void)
 }
 ```
 
-como finaçlizou a transferencia em bulk e a transação não estão mais ativas, é de se esperar que causaria erro ao inciiar uma escrita de dados via SPI, ja que nao possui mais uma transação. APra isso dentro das funç~eso de leitura e escrita via SPI, existe uma função chamada checkTransaction que irá garantir novamente que as transação fique ativa novamente até o fim do ciclo de vida da aplicação. Por exemlo a funcao de escrita de dados pela SPI.
+Como finalizou a transferência em bulk e a transação não está mais ativas, é de se esperar que causaria erro ao iniciar uma escrita de dados via SPI. No entanto, dentro dos métodos de leitura/escrita SPI, existe uma chamada para `checkTransaction()` que irá garantir novamente que as transação fique ativa novamente até o fim do ciclo de vida da aplicação. Por exemplo, o método de escrita de dados pela SPI, como mostrado no código a seguir.
 
 ```cpp
 void Bus_SPI::CmdWrite(uint8_t cmd)

@@ -442,14 +442,14 @@ void loop() {
 }
 ```
 
-## 8. Casos Especiais
+## ⚙️ Casos Especiais
 
 - Polling vs ISR: _useinterrupt determina se o driver reage via ISR ou polling
 - Debounce: controle tanto espacial (px) quanto temporal (ms)
 - Timeout: toques não liberados são considerados UP após FT_TOUCH_TIMEOUT_MS
 - Montagem invertida: _inverted_mount espelha e aplica escala correta
 
-## 9. Apêndice A – Fluxo de eventos de toque
+## ⚙️ Apêndice A – Fluxo de eventos de toque
 
 ### 1️⃣ Estruturas principais
 
@@ -465,7 +465,7 @@ void loop() {
 
 ### 2️⃣ Passo a passo do ProcessTouchEvents()
 
-A. Loop principal por ponto de toque (for i = 0.._maxmultitouch-1)
+**A**. Loop principal por ponto de toque (for i = 0.._maxmultitouch-1)
 1. Pega toque atual: curr = touchPoints[i]
 2. Pega histórico: hist = _history[i]
 3. Inicializa transição: trans = TOUCH_NONE
@@ -474,7 +474,7 @@ A. Loop principal por ponto de toque (for i = 0.._maxmultitouch-1)
    - Release → toque liberado
    - Nenhum evento → possível timeout
 
-B. Casos de evento
+**B**. Casos de evento
 
 1. Toque novo (hist.active == false e curr.event == Press/Change)
 

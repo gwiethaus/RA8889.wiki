@@ -480,7 +480,7 @@ B. Casos de evento
 3. Incrementa _eventBuffer.count
 4. Ao final, _newtouch = (_touchcount > 0)
 
-## 4️⃣ Exemplo simulado (1 dedo)
+### 4️⃣ Exemplo simulado (1 dedo)
 
 ```vbnet
 Loop 1: dedo toca

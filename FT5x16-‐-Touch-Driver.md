@@ -133,8 +133,10 @@ enum class TouchTransition { TOUCH_NONE, TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP };
 |3️⃣ ProcessTouchEvents()    | Núcleo lógico         | Converte dados crus em eventos lógicos (TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP). Aplica filtros de debounce temporal e espacial, atualiza o _history[], e grava os resultados no _eventBuffer. |
 |4️⃣ _eventBuffer[]          | Buffer de eventos     | Estrutura intermediária que armazena apenas os eventos válidos e já transformados. É lido pelo sistema principal ou pelo Poll(). |
 |5️⃣ _touchPoints[]          |  Eventos de hardware  | <ul><li>Array de pontos crus do hardware (x, y, id, weight, event)</li><li>Sempre atualizado por getTouches()</li></ul> |
-|5️⃣ Poll()                  | Camada de aplicação   | Coordena a leitura completa do ciclo: limpa o buffer anterior, chama getTouches(), processa eventos e, se houver callback habilitado, dispara um evento por toque detectado. |
-|6️⃣ User Callback           | Aplicação do usuário  | Função definida externamente que recebe cada evento processado (ex: para atualizar uma interface gráfica, acionar botões, etc). |
+|6️⃣ Poll()                  | Camada de aplicação   | Coordena a leitura completa do ciclo: limpa o buffer anterior, chama getTouches(), processa eventos e, se houver callback habilitado, dispara um evento por toque detectado. |
+|7️⃣ SampleTouch()           | Aplicação do usuário  | <ul><li>Permite ao usuário pegar e consumir um toque específico</li><li>Marca _eventBuffer[i].transition = TOUCH_UP após leitura</li></ul> |
+|8️⃣ User Callback           | Aplicação do usuário  | Função definida externamente que recebe cada evento processado (ex: para atualizar uma interface gráfica, acionar botões, etc). |
+|9️⃣                         |                       |                                                                                                  |
 
 🧠 <b>Resumo conceitual</b>
 
@@ -222,13 +224,27 @@ enum class TouchTransition { TOUCH_NONE, TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP };
 💬 <b>Explicação resumida<b/>
 
 - touchPoints[i] → Armazena as leitura mais recente do hardware cruas (valores crus vindos do controlador FT5x16).
-- _history[i] → Armazena o último estado conhecido de cada ponto (ativo, posição, tempo).
+  - Array de pontos crus do hardware (x, y, id, weight, event).
+  - Sempre atualizado por `getTouches()`. 
+- _history[i] → Armazena o último estado conhecido de cada ponto/toque (ativo, posição, tempo).
+  - Armazena:
+    - active → se o toque está sendo considerado.
+    - prev → último ponto (X,Y,event).
+    - lastSeen → tempo do último evento.
+  - Serve para detectar TOUCH_DOWN, TOUCH_MOVE e TOUCH_UP.
+  - Toques extras permanecem em _history[] para futuras leituras.
 - Debounce temporal (_transition_time_ms) → Evita que pequenas vibrações sejam interpretadas como movimento.
 - Debounce espacial (FT_TOUCH_DEBOUNCE_PX) → Ignora microdeslocamentos de poucos pixels.
 - _eventBuffer → Armazena os eventos lógicos já processados (TOUCH_DOWN, MOVE, UP...) que serão consumidos.
+  - Buffer de eventos processados.
+  - Cada entrada contém: id, x, y, event, transition.
+  - Limpo no início de `Poll()` e preenchido em `ProcessTouchEvents()`.
+  - Serve para callbacks e SampleTouch().
 - Retorno final → O total de eventos gerados nesse ciclo (utilizado por Poll() para disparar callbacks).
 - _touchcount → Contador de toques ativos
 - _newtouch  → Flag global que indica novo toque ou movimento
+- _numtouchesallow → quantos toques processar do hardware.
+- _allowmultitouch → habilita múltiplos toques.
 - scaleX/scaleY → Fatores de transformação de coordenadas
 
 ## ⚙️ Descrição de Blocos

@@ -60,7 +60,7 @@ meu++;
 
 | Header1 | Header2 | Header3    |
 |--------:|:-------:|:-----------|
-| R1C1    | R1C2    | <ul<li>item1</li<li>item2</li></ul>  |
+| R1C1    | R1C2    | <ul><li>item1</li><li>item2</li></ul>  |
 | R2C1    | R2C2    | R2C3      |
 
 

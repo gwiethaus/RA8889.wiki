@@ -10,6 +10,7 @@ Quando utilzia um comando de escrita ou leitura o barramento fica bloqueado moem
 
 Esta função quando em utilziação marca com _spi_startwrite = true, indicando que a transacao precisa ser finalizada com EndWrite() e qualqeur outra função que se utilziae de transação irá verificar internamente com ChechTransation() se a transação esta ativa e se iniciou _spi_startwrite  = true. 
 
+```cpp
 bool Bus_SPI::StartWrite(void)
 {
   if (!_spi_init) return false;
@@ -21,9 +22,11 @@ bool Bus_SPI::StartWrite(void)
   }
   return false;
 }
+```
 
 A função EndWrite() indica quando uma transação esta ativa e finalzia ela, e desta forma _spi_transaction = false, finalziando o bloco de transferencia em volume (Bulk) via SPI.
 
+```cpp
 void Bus_SPI::EndWrite(void)
 {
   if (!_spi_init) return;
@@ -32,9 +35,11 @@ void Bus_SPI::EndWrite(void)
   _spi_transaction = false;
   _spi_startwrite = false;
 }
+```
 
 como finaçlizou a transferencia em bulk e a transação não estão mais ativas, é de se esperar que causaria erro ao inciiar uma escrita de dados via SPI, ja que nao possui mais uma transação. APra isso dentro das funç~eso de leitura e escrita via SPI, existe uma função chamada checkTransaction que irá garantir novamente que as transação fique ativa novamente até o fim do ciclo de vida da aplicação. Por exemlo a funcao de escrita de dados pela SPI.
 
+```cpp
 void Bus_SPI::CmdWrite(uint8_t cmd)
 {
   CheckTransaction();
@@ -43,9 +48,7 @@ void Bus_SPI::CmdWrite(uint8_t cmd)
   RwByte(cmd);                                 //Envia um comando de 1 byte para o Display
   SetCS(1);                                    //SS_SET
 }
-
-
-
+```
 
 ## Uso da classe IBus
 

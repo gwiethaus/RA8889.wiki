@@ -2,6 +2,7 @@
 
 Dentro do callback `flush_cb` (onde há tráfego volumoso), ficará algo assim:
 
+```cpp
 void my_disp_flush(lv_display_t *display, const lv_area_t *area, uint8_t *px_map)
 {
   uint16_t *buf16 = (uint16_t *)px_map;
@@ -22,3 +23,5 @@ void my_disp_flush(lv_display_t *display, const lv_area_t *area, uint8_t *px_map
 
   lv_disp_flush_ready(display);
 }
+```
+

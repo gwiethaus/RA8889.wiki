@@ -63,11 +63,11 @@ A janela ativa (`ActiveWindow_XY()` e `ActiveWindow_WidhtHeight()`) define a reg
 
 # 4. Sequência de atualização de tela
 
-** 1. Inicialização do canvas **
+**1. Inicialização do canvas**
 - Define o endereço inicial (`CanvasImage_StartAddr()`) e o pitch (`CanvasImage_Width()`).
 - Configura a resolução do framebuffer conforme a tela física.
 
-2. Definição da página ativa
+**2. Definição da página ativa**
    - `MainImage_StartAddress()` aponta para a página da VRAM que será exibida no momento.
    - Permite implementar double buffer: Página A: exibida e Página B: desenhada
 

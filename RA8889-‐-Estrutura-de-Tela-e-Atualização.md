@@ -13,7 +13,7 @@ O RA8889 é um controlador gráfico avançado que possui memória própria inter
 
 ### 2.1 Canvas
 
-O canvas é o framebuffer virtual completo disponível na estrutura que compõe a VRAM/SDRAM do RA8889. Ela define a organziação dos dados de imagem na VRAM. Cada canvas possui um endereço inicial na SDRAM e um pitch fixo
+O canvas é o framebuffer virtual completo disponível na estrutura que compõe a VRAM/SDRAM do RA8889. Ela define a organização dos dados de imagem na VRAM. Cada canvas possui um endereço inicial na SDRAM e um pitch fixo
 
 - Um endereço base na SDRAM (definido por `CanvasImage_StartAddr()`)
 - Uma largura de canvas (pitch) (definido por `CanvasImage_Width()`), que define quantos pixels formam uma linha da memória.
@@ -47,15 +47,11 @@ Página 1: 0x000C000 → 0x0017FFFF  (frame 2)
 
 Cada página corresponde a uma imagem completa da tela (um canvas inteiro). Isso permite a VRAM implementar double buffering físico ou múltiplos canvas para animações, enquanto uma página é exibida a outra é desenhada e assim evitando-se flickering.
 
-
-
-
-
 ## 3. Pixels e Window (Janela Ativa)
 
 ### 3.1 Pixels
 
-Cada pixel é armazenado através do uso de endereço ou por coordenada x,y na VRAM, dependendo do modo como foi configurado isso no registradore 0x5E (Color Depth of Canvas & Active Window (AW_COLOR)) bit 2. Os cálculos da posição do pixel em seu endereço real de memória de um pixel é realizado automaticamente como:
+Cada pixel é armazenado através do uso de endereço ou por coordenada (x,y) na VRAM, dependendo do modo como foi configurado isso no registrador `0x5E (Color Depth of Canvas & Active Window (AW_COLOR))` bit 2. Os cálculos da posição do pixel em seu endereço real de memória de um pixel é realizado automaticamente como:
 
 > 
 > pixel_address = start_address + (y * pitch + x) * bytes_per_pixel
@@ -90,7 +86,7 @@ A janela indica onde os dados gráficos serão desenhados no canvas. Somente os 
 **Canvas maior que a tela**
 - A tela exibe apenas uma parte do canvas (área visível).
 - Útil para scroll, panoramas ou armazenar múltiplas janelas em uma mesma imagem.
-- O deslocamento da tela pode ser alterado dinamicamente via DisplayWindow_StartXY.
+- O deslocamento da tela pode ser alterado dinamicamente.
 
 **Canvas menor que a tela**
 - Parte da tela não é mapeada a pixels válidos → imagem incompleta ou cor residual.
@@ -156,7 +152,7 @@ O LVGL já fornece buffers de desenho e um flush callback.
 
 No flush callback: é chamado a função `setWindow()` com a área que o LVGL quer atualizar em seguida, enviar pixels para a página atual do RA8889. Do final da operação do flush callback deve ser chamado lv_disp_flush_ready().
 
-Para double buffering: pode se Alternar `_current_page` variavel da classe do RA8889 protegida que interage para a próxima página (esta variavel está funcionalziada dentro de setWindow()) após cada flush. Assim, o LVGL pode desenhar no próximo buffer enquanto o controlador mostra a página atual.
+Para double buffering: pode se Alternar `_current_page` variável da classe do RA8889 protegida que interage para a próxima página (esta variavel está funcionalziada dentro de setWindow()) após cada flush. Assim, o LVGL pode desenhar no próximo buffer enquanto o controlador mostra a página atual.
 
 ## 7. Conclusão
 

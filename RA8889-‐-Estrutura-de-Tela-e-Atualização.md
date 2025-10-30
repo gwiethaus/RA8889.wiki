@@ -39,9 +39,9 @@ A VRAM permite, desta forma, implementar double buffering físico ou múltiplos 
 
 Cada pixel é armazenado através do uso de endereço ou por coordenada x,y na VRAM, dependendo do modo como foi configurado isso no registradore 0x5E (Color Depth of Canvas & Active Window (AW_COLOR)) bit 2. Os cálculos da posição do pixel em seu endereço real de memória de um pixel é realizado automaticamente como:
 
->
+> 
 > pixel_address = start_address + (y * pitch + x) * bytes_per_pixel
->
+> 
 
 onde:
 - start_address → Canvas atual
@@ -54,7 +54,7 @@ A janela ativa (`ActiveWindow_XY()` e `ActiveWindow_WidhtHeight()`) define a reg
 
 ## 3.3 Consequências de definições incorretas de Canvas e Window
 
-|Situação	                         | Efeito                                                                                        |
+|**Situação**	                         | **Efeito**                                                                                    |
 |:---------------------------------------|:----------------------------------------------------------------------------------------------|
 |Canvas maior que a tela                 | Memória extra não visível; útil para scrolling ou múltiplos buffers                           |
 |Canvas menor que a tela                 | Pixels fora do canvas podem sobrescrever memória inválida → comportamento indefinido          |
@@ -71,15 +71,55 @@ A janela ativa (`ActiveWindow_XY()` e `ActiveWindow_WidhtHeight()`) define a reg
    - `MainImage_StartAddress()` aponta para a página da VRAM que será exibida no momento.
    - Permite implementar double buffer: Página A: exibida e Página B: desenhada
 
-3. Definição da janela ativa
+**3. Definição da janela ativa**
    - ActiveWindow_XY(x, y) define o canto superior esquerdo da região de atualização.
    - ActiveWindow_WidhtHeight(width, height) define o tamanho da área a ser atualizada.
 
-4. Escrita de pixels
+**4. Escrita de pixels**
    - Cada pixel do buffer (LVGL ou outro) é enviado para a VRAM dentro da janela ativa.
    - O controlador calcula automaticamente o endereço baseado em start_address e pitch.
 
-5. Troca de página (opcional)
+**5. Troca de página (opcional)**
    - Para double buffering: após desenhar no back buffer, alterar com uso de `MainImage_StartAddress()` para exibir a nova página.
    - O antigo buffer passa a ser o back buffer da próxima atualização.
+
+Um diagrama pode ser desenhado para melhor entendimento das sequências necessárias para o desenho de pixel na tela como disposto abaixo.
+
+```text
++----------------------------------------+
+|               SCREEN                   |  ← área visível (ex: 800×480)
+|----------------------------------------|
+|          canvas (framebuffer)          |  ← pode ser maior (ex: 1024×480)
+|----------------------------------------|
+|             janela ativa               |  ← área definida para escrita
+|----------------------------------------|
+|                pixels                  |  ← dados armazenados sequencialmente
++----------------------------------------+
+|                 VRAM                   |  ← memória SDRAM contendo todas as páginas
++----------------------------------------+
+```
+
+## 5. Boas práticas
+
+- **Canvas width**: definir uma vez na inicialização, igual à largura da tela ou do framebuffer.
+- **Window**: sempre definir antes de enviar pixels. Pode ser parcial ou total.
+- **Double buffer**: alternar páginas para evitar flicker e tearing.
+- **Memória suficiente**: calcular MEMORY_SIZE / (width * height * bytes_per_pixel) para saber o número de páginas disponíveis.
+- **Evitar** sobrescrever pixels fora da janela ativa.
+
+## 6. Integração com LVGL
+
+O LVGL já fornece buffers de desenho e um flush callback. 
+
+No flush callback: é chamado a função `setWindow()` com a área que o LVGL quer atualizar em seguida, enviar pixels para a página atual do RA8889. Do final da operação do flush callback deve ser chamado lv_disp_flush_ready().
+
+Para double buffering: pode se Alternar `_current_page` variavel da classe do RA8889 protegida que interage para a próxima página (esta variavel está funcionalziada dentro de setWindow()) após cada flush. Assim, o LVGL pode desenhar no próximo buffer enquanto o controlador mostra a página atual.
+
+## 7. Conclusão
+
+O fluxo de atualização de tela no RA8889 é estruturado de forma inteligente e eficiente, combinando três elementos fundamentais: o canvas, a janela ativa e o controle de páginas. O canvas, configurado na VRAM com um pitch fixo definido apenas uma vez, representa a base do framebuffer onde todos os pixels da imagem são armazenados. Sobre esse canvas, o sistema define uma janela ativa, que delimita a região onde as operações de escrita serão realizadas, permitindo atualizações parciais da tela sem a necessidade de redesenhar toda a imagem.
+
+Além disso, o RA8889 permite o uso de múltiplas páginas na VRAM, o que viabiliza o double buffering. Nessa técnica, enquanto uma página é exibida no display, outra é usada pelo sistema (como o LVGL ou qualquer outra biblioteca gráfica) para desenhar o próximo frame. Quando o novo conteúdo está pronto, o controlador simplesmente alterna o endereço base da imagem exibida, resultando em uma transição instantânea e sem cintilação (flicker).
+
+Todo o processo de endereçamento e mapeamento de pixels é tratado automaticamente pelo controlador, que calcula internamente a posição correta de cada pixel dentro da memória de vídeo. Dessa forma, o RA8889 proporciona um gerenciamento de tela eficiente, com atualização suave, alto desempenho e suporte natural a animações complexas e interfaces gráficas modernas.
 

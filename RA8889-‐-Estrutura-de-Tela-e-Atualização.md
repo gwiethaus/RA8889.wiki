@@ -14,5 +14,34 @@ O Pitch do canvas é um número de pixels que a memória considera por linha e n
 
 Exemplo: Tela 800×480 → canvas width (pitch) = 800 pixels.
 
+> [!NOTE]
+> Geralmente o pitch é definido apenas uma vez na inicialização do display, não mudando durante a operação.
 
-Observação: O pitch deve ser definido apenas uma vez na inicialização, não mudando durante a operação.
+### 2.2 Screen
+
+O screen é a tela física exibida ao usuário. A resolução da tela (por exemplo, 800×480) determina o número de pixels visíveis na horizontal e na vertical. A partir da tela pode ser feita operações de leitura ou escrita na página ativa do canvas (endereço definido por `MainImage_StartAddress()`). O controlador calcula automaticamente o endereço de cada pixel a partir do endereço inicial, pitch e coordenadas X/Y do pixel.
+
+### 2.3 2.3 VRAM (SDRAM)
+
+O RA8889 possui memória SDRAM dedicada (geralmente de 16 MB interno). A VRAM pode ser dividida em várias páginas/camadas, cada uma correspondendo a um framebuffer completo. Assim, Cada página pode ocupar:
+
+> page_size = display_width × display_height × bytes_per_pixel
+>
+> Ex.: 800×480×2 bytes (RGB565) = 768 KB por página.
+
+A VRAM permite, desta forma, implementar double buffering físico ou múltiplos canvas para animações, sem flickering. 
+
+## 3. Pixels e Window (Janela Ativa)
+
+### 3.1 Pixels
+
+Cada pixel é armazenado através do uso de endereço ou por coordenada x,y na VRAM, dependendo do modo como foi configurado isso no registradore 0x5E (Color Depth of Canvas & Active Window (AW_COLOR)) bit 2. Os cálculos da posição do pixel em seu endereço real de memória de um pixel é realizado automaticamente como:
+
+> pixel_address = start_address + (y * pitch + x) * bytes_per_pixel
+
+onde:
+- start_address → Canvas atual
+- pitch → Largura do canvas em pixels
+- x, y → Coordenadas do pixel dentro do canvas
+
+

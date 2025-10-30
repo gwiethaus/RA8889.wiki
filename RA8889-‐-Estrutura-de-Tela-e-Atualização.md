@@ -2,13 +2,21 @@
 
 ## 1. Introdução
 
-O RA8889 é um controlador gráfico avançado capaz de gerenciar telas de alta resolução e grandes memórias de vídeo (SDRAM). Para aproveitar ao máximo suas capacidades, é essencial entender a sequência de operação de tela, a relação entre canvas, window, resolução, VRAM/SDRAM, e como os pixels são posicionados na memória.
+O RA8889 é um controlador gráfico avançado que possui memória própria interna permitindo gerenciar grandes telas em alta resolução e múltiplas páginas gráficas. Para aproveitar ao máximo suas capacidades, é essencial entender o papel de cada elemento e a sequência de operação de tela, a relação entre canvas, window, resolução, VRAM/SDRAM, e como os pixels são posicionados na memória envolvidos na geração da imagem.
+
+- **Canvas** – área de memória (framebuffer) usada para armazenar os pixels.
+- **Screen (tela)** – área física visível no display.
+- **Window (janela ativa)** – região dentro do canvas na qual os pixels serão efetivamente atualizados.
+- **VRAM (SDRAM)** – memória onde estão armazenadas todas as páginas e pixels.
 
 ## 2. Canvas, Screen e VRAM
 
 ### 2.1 Canvas
 
-O canvas representa o framebuffer completo disponível na estrutura que compõe a VRAM/SDRAM do RA8889. Cada canvas possui um endereço inicial na SDRAM (pode ser definido por `CanvasImage_StartAddr()`) e um pitch fixo (definido por `CanvasImage_Width()`), que define o número de pixels por linha da memória.
+O canvas é o framebuffer virtual completo disponível na estrutura que compõe a VRAM/SDRAM do RA8889. Ela define a organziação dos dados de imagem na VRAM. Cada canvas possui um endereço inicial na SDRAM e um pitch fixo
+
+- Um endereço base na SDRAM (definido por `CanvasImage_StartAddr()`)
+- Uma largura de canvas (pitch) (definido por `CanvasImage_Width()`), que define quantos pixels formam uma linha da memória.
 
 O Pitch do canvas é um número de pixels que a memória considera por linha e não depende da resolução física da tela, mas sim da organização da memória. No entanto, é comum associar a resolução horizontal da tela com o pitch. 
 

@@ -13,12 +13,12 @@ O RA8889 é um controlador gráfico avançado que possui memória própria inter
 <img width="632" height="398" alt="Image" src="https://github.com/user-attachments/assets/f6ccac31-fb65-4de1-bcea-05ae45d124bd"/>
 </span>
 
-Legenda:
-- CVS_IMWTH: Canvas Image Width
-- CVS_SA: Canvas Start Adress
-- AW_WTH: Active Windows Width
-- AW_HT: Activ3e Window Height
-- AWUL_X, AWUL_Y: Active Window Upper-left Corner X and Y
+**Legenda:**
+- **CVS_IMWTH**:      Canvas Image Width
+- **CVS_SA**:         Canvas Start Adress
+- **AW_WTH**:         Active Windows Width
+- **AW_HT**:          Activ3e Window Height
+- **AWUL_X, AWUL_Y**: Active Window Upper-left Corner X and Y
 
 ## 2. Canvas, Screen e VRAM
 

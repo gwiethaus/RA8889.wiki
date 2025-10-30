@@ -61,27 +61,25 @@ A janela ativa (`ActiveWindow_XY()` e `ActiveWindow_WidhtHeight()`) define a reg
 |Window maior que a área de atualização  | Pixels fora da tela são descartados automaticamente pelo RA8889                               |
 |Window menor que a posição do pixel     | Pixels fora da janela ativa não serão escritos; útil para otimização parcial de atualização   |
 
-# 4. 4. Sequência de atualização de tela
+# 4. Sequência de atualização de tela
 
-1. Inicialização do canvas
+** 1. Inicialização do canvas **
 - Define o endereço inicial (`CanvasImage_StartAddr()`) e o pitch (`CanvasImage_Width()`).
 - Configura a resolução do framebuffer conforme a tela física.
 
 2. Definição da página ativa
-- `MainImage_StartAddress()` aponta para a página da VRAM que será exibida no momento.
-- Permite implementar double buffer:
-  Página A: exibida
-  Página B: desenhada
+   - `MainImage_StartAddress()` aponta para a página da VRAM que será exibida no momento.
+   - Permite implementar double buffer: Página A: exibida e Página B: desenhada
 
 3. Definição da janela ativa
-- ActiveWindow_XY(x, y) define o canto superior esquerdo da região de atualização.
-- ActiveWindow_WidhtHeight(width, height) define o tamanho da área a ser atualizada.
+   - ActiveWindow_XY(x, y) define o canto superior esquerdo da região de atualização.
+   - ActiveWindow_WidhtHeight(width, height) define o tamanho da área a ser atualizada.
 
 4. Escrita de pixels
-- Cada pixel do buffer (LVGL ou outro) é enviado para a VRAM dentro da janela ativa.
-- O controlador calcula automaticamente o endereço baseado em start_address e pitch.
+   - Cada pixel do buffer (LVGL ou outro) é enviado para a VRAM dentro da janela ativa.
+   - O controlador calcula automaticamente o endereço baseado em start_address e pitch.
 
 5. Troca de página (opcional)
-- Para double buffering: após desenhar no back buffer, alterar com uso de `MainImage_StartAddress()` para exibir a nova página.
-- O antigo buffer passa a ser o back buffer da próxima atualização.
+   - Para double buffering: após desenhar no back buffer, alterar com uso de `MainImage_StartAddress()` para exibir a nova página.
+   - O antigo buffer passa a ser o back buffer da próxima atualização.
 

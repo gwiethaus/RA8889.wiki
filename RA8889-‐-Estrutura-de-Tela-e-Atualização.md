@@ -9,6 +9,11 @@ O RA8889 é um controlador gráfico avançado que possui memória própria inter
 - **Window (janela ativa)** – região dentro do canvas na qual os pixels serão efetivamente atualizados.
 - **VRAM (SDRAM)** – memória onde estão armazenadas todas as páginas e pixels.
 
+
+
+
+
+
 ## 2. Canvas, Screen e VRAM
 
 ### 2.1 Canvas

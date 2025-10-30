@@ -23,7 +23,7 @@ O screen é a tela física exibida ao usuário. A resolução da tela (por exemp
 
 ### 2.3 2.3 VRAM (SDRAM)
 
-O RA8889 possui memória SDRAM dedicada (geralmente de 16 MB interno). A VRAM pode ser dividida em várias páginas/camadas, cada uma correspondendo a um framebuffer completo. Assim, Cada página pode ocupar:
+O RA8889 possui memória SDRAM dedicada (geralmente de 16 MB interno) e é a principal memória do video. A VRAM pode ser dividida em várias páginas/camadas, cada uma correspondendo a um framebuffer completo, ou seja, ela armazena um ou mais canvas completos organizados em páginas. Assim, Cada página pode ocupar:
 
 > 
 > page_size = display_width × display_height × bytes_per_pixel
@@ -31,7 +31,17 @@ O RA8889 possui memória SDRAM dedicada (geralmente de 16 MB interno). A VRAM po
 > Ex.: 800×480×2 bytes (RGB565) = 768 KB por página.
 >
 
-A VRAM permite, desta forma, implementar double buffering físico ou múltiplos canvas para animações, sem flickering. 
+```less
+Página 0: 0x000000 → 0x000BFFFF  (frame 1)
+Página 1: 0x000C000 → 0x0017FFFF  (frame 2)
+...
+```
+
+Cada página corresponde a uma imagem completa da tela (um canvas inteiro). Isso permite a VRAM implementar double buffering físico ou múltiplos canvas para animações, enquanto uma página é exibida a outra é desenhada e assim evitando-se flickering.
+
+
+
+
 
 ## 3. Pixels e Window (Janela Ativa)
 
@@ -50,9 +60,16 @@ onde:
 
 ## 3.2 Window (Janela Ativa)
 
-A janela ativa (`ActiveWindow_XY()` e `ActiveWindow_WidhtHeight()`) define a região da tela que será atualizada. Essa região não precisa cobrir toda a tela, podendo ser apenas um retângulo. Ela está inserida dentro da área do canvas. O controlador garante que pixels desenhados dentro da janela sejam mapeados corretamente para a VRAM, usando o endereço inicial e pitch.
+A janela indica onde os dados gráficos serão desenhados no canvas. Somente os pixels dentro dessa área serão atualizados — o restante da VRAM permanece inalterado. A janela ativa (definidos por setWindow() que utiliza-se das funções  `ActiveWindow_XY()` e `ActiveWindow_WidhtHeight()`) define a região da tela que será atualizada. Essa região não precisa cobrir toda a tela, podendo ser apenas um retângulo. Ela está inserida dentro da área do canvas. O controlador garante que pixels desenhados dentro da janela sejam mapeados corretamente para a VRAM, usando o endereço inicial e pitch.
 
-## 3.3 Consequências de definições incorretas de Canvas e Window
+| Situação                           | Efeito                                       |
+|:-----------------------------------|:---------------------------------------------|
+| Window dentro da tela              | Pixels atualizados normalmente               |
+| Window maior que a tela            | Parte fora da tela é descartada              |
+| Window menor que área desenhada    | Pixels fora da janela são ignorados          |
+| Window fora do canvas              | Endereço inválido → comportamento indefinido |
+
+## 3.3 Comportamentos e consequências de Canvas e Window
 
 |**Situação**	                         | **Efeito**                                                                                    |
 |:---------------------------------------|:----------------------------------------------------------------------------------------------|
@@ -60,6 +77,24 @@ A janela ativa (`ActiveWindow_XY()` e `ActiveWindow_WidhtHeight()`) define a reg
 |Canvas menor que a tela                 | Pixels fora do canvas podem sobrescrever memória inválida → comportamento indefinido          |
 |Window maior que a área de atualização  | Pixels fora da tela são descartados automaticamente pelo RA8889                               |
 |Window menor que a posição do pixel     | Pixels fora da janela ativa não serão escritos; útil para otimização parcial de atualização   |
+
+
+**Canvas maior que a tela**
+- A tela exibe apenas uma parte do canvas (área visível).
+- Útil para scroll, panoramas ou armazenar múltiplas janelas em uma mesma imagem.
+- O deslocamento da tela pode ser alterado dinamicamente via DisplayWindow_StartXY.
+
+**Canvas menor que a tela**
+- Parte da tela não é mapeada a pixels válidos → imagem incompleta ou cor residual.
+- Deve ser evitado.
+
+**Window fora do canvas**
+- Pixels enviados fora da área válida podem sobrescrever outras regiões da VRAM.
+- Em alguns casos, o RA8889 simplesmente ignora os dados.
+
+**Janela menor que área desenhada**
+- Apenas os pixels dentro da área ativa são realmente escritos.
+- Permite atualizações parciais otimizadas (ex.: integração com LVGL).
 
 # 4. Sequência de atualização de tela
 

@@ -10,35 +10,12 @@ O FIFO de escrita é utilizado quando o host (ESP32, MCU, etc.) envia dados para
 
 O bit 6 do registrador de status, **Status Register (STSR)**, indica o estado desse FIFO:
 
-Roses are \textcolor{red}{red}, violets are \textcolor{blue}{blue}.
-
-<span style="color: red;">This text is red.</span>
-<span style="color: #008000;">This text is green using hex code.</span>
-
-<p>
-  Add the <span class="color: red;">basil</span>,
-  <span class="color: red;">pine nuts</span> and
-  <span class="color: red;">garlic</span> to a blender and blend into a paste.
-</p>
-
-<p>
-  Gradually add the <span class="color: red;">olive oil</span> while running the
-  blender slowly.
-</p>
-
-
-
-<span style="color:blue">Status Register (STSR)</span>
-
-<span style="color:blue">
+**Status Register (STSR)**
+<pre>
   bit 6 - Host Memory Write FIFO Empty
   0: FIFO contém dados (não está vazio)
   1: FIFO está vazio
-</span>
-
-
-
-
+</pre>
 
 Quando o FIFO está vazio, significa que a controladora já processou todos os dados enviados anteriormente e está pronta para receber novos.
 Segundo o datasheet do RA8889:

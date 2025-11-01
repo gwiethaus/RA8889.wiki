@@ -10,6 +10,7 @@ O FIFO de escrita é utilizado quando o host (ESP32, MCU, etc.) envia dados para
 
 O bit 6 do registrador de status, **Status Register (STSR)**, indica o estado desse FIFO:
 
+Roses are \textcolor{red}{red}, violets are \textcolor{blue}{blue}.
 
 <span style="color: red;">This text is red.</span>
 <span style="color: #008000;">This text is green using hex code.</span>

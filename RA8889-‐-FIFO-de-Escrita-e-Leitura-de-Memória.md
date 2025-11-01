@@ -15,33 +15,29 @@ span.ingredient {
 }
 
 <p>
-  Add the <span class="ingredient">basil</span>,
-  <span class="ingredient">pine nuts</span> and
-  <span class="ingredient">garlic</span> to a blender and blend into a paste.
+  Add the <span class="color: red;">basil</span>,
+  <span class="color: red;">pine nuts</span> and
+  <span class="color: red;">garlic</span> to a blender and blend into a paste.
 </p>
 
 <p>
-  Gradually add the <span class="ingredient">olive oil</span> while running the
+  Gradually add the <span class="color: red;">olive oil</span> while running the
   blender slowly.
 </p>
 
 
 
-<span "color:blue">Status Register (STSR)</span>
+<span style="color:blue">Status Register (STSR)</span>
 
-<span "color:blue">
+<span style="color:blue">
   bit 6 - Host Memory Write FIFO Empty
   0: FIFO contém dados (não está vazio)
   1: FIFO está vazio
 </span>
 
-<table>
-    <tr>
-        <td>Foo</td>
-    </tr>
-</table>
 
- This is <span style="color: red;">red text</span> in Markdown.
+
+
 
 Quando o FIFO está vazio, significa que a controladora já processou todos os dados enviados anteriormente e está pronta para receber novos.
 Segundo o datasheet do RA8889:

@@ -50,4 +50,9 @@ bit 5 - Host Memory Read FIFO Full
 Quando o FIFO está **cheio**, significa que a controladora já preencheu o buffer interno com os dados solicitados e o host pode lê-los sem esperar.
 Da mesma forma, o tamanho é pequeno: cerca de **64 pixels em 8bpp, 32 em 16bpp, 16 em 24bpp**, o que também corresponde a um buffer de cerca de 64 bytes.
 
+## 3. Implicações Práticas
 
+- Controle de fluxo: O host deve monitorar os bits “empty” e “full” para evitar sobrecarga ou leitura prematura do FIFO.
+- Sincronização: Antes de alterar registradores relacionados à área de escrita ou comandos gráficos, garanta que o FIFO esteja vazio.
+- Desempenho: O tamanho reduzido do FIFO limita a taxa de transferência contínua. Por isso, em operações de alta taxa de atualização (como no flush do LVGL), é importante enviar dados em blocos (chunks) e esperar o FIFO liberar espaço entre cada bloco.
+- Estabilidade: Ignorar o estado do FIFO pode causar falhas intermitentes e artefatos gráficos, pois dados podem ser perdidos ou sobrescritos internamente.

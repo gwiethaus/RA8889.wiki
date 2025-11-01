@@ -10,7 +10,7 @@ O FIFO de escrita é utilizado quando o host (ESP32, MCU, etc.) envia dados para
 
 O bit 6 do registrador de status, **Status Register (STSR)**, indica o estado desse FIFO:
 
-<span style="color:blue"><b>Status Register (STSR)</b></span>.
+<span style="color:blue"><b>Status Register (STSR)</b></span>
 <span style="color:blue">
   bit 6 - Host Memory Write FIFO Empty
   0: FIFO contém dados (não está vazio)
@@ -20,7 +20,7 @@ O bit 6 do registrador de status, **Status Register (STSR)**, indica o estado de
 Quando o FIFO está vazio, significa que a controladora já processou todos os dados enviados anteriormente e está pronta para receber novos.
 Segundo o datasheet do RA8889:
 
-> * *When Memory Write FIFO is empty, MPU may write 8bpp data 64 pixels, or 16bpp data 32 pixels, 24bpp data 16 pixels directly.* *
+> *When Memory Write FIFO is empty, MPU may write 8bpp data 64 pixels, or 16bpp data 32 pixels, 24bpp data 16 pixels directly.*
 
 Isso mostra que o FIFO é bastante pequeno, com capacidade de cerca de 64 bytes (no modo 8 bits), 64 pixels em 8bpp, ou 32 pixels em 16bpp — o que equivale a 64 bytes de buffer efetivo.
 
@@ -28,11 +28,11 @@ Em outras palavras: o host não pode simplesmente enviar dados indefinidamente. 
 
 O datasheet reforça isso na observação do registrador `REG[04h] Memory Data Read/Write Port (MRWDP)`:
 
-> * *If user write data to SDRAM user must make sure write FIFO is empty before he change register number or core task busy status bit becomes idle.* *
+> *If user write data to SDRAM user must make sure write FIFO is empty before he change register number or core task busy status bit becomes idle.*
 
 Traduzindo:
 
-> * *Ao escrever dados para a SDRAM, o usuário deve garantir que o FIFO de escrita esteja vazio antes de mudar o registrador ou enquanto o núcleo estiver ocupado.* *
+> *Ao escrever dados para a SDRAM, o usuário deve garantir que o FIFO de escrita esteja vazio antes de mudar o registrador ou enquanto o núcleo estiver ocupado.*
 
 Isso significa que, se você enviar dados e imediatamente alterar o registrador de endereço ou emitir outro comando gráfico, há risco de **dados ainda no FIFO não terem sido gravados na memória**, corrompendo a imagem ou travando o controlador.
 

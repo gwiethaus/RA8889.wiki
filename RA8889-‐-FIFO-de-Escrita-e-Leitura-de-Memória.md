@@ -40,9 +40,9 @@ Traduzindo:
 
 > *Ao escrever dados para a SDRAM, o usuário deve garantir que o FIFO de escrita esteja vazio antes de mudar o registrador ou enquanto o núcleo estiver ocupado.*
 
-Isso significa que, se você enviar dados e imediatamente alterar o registrador de endereço ou emitir outro comando gráfico, há risco de **dados ainda no FIFO não terem sido gravados na memória**, corrompendo a imagem ou travando o controlador. Em resumo, antes de alterar qualquer registrador, confirme que o FIFO esteje vazio.
+Isso significa que, se você enviar dados e imediatamente alterar o registrador de endereço ou emitir outro comando gráfico, há risco de **dados ainda no FIFO não terem sido gravados na memória**, corrompendo a imagem ou travando o controlador. Em resumo, antes de alterar qualquer registrador, confirme que o FIFO esteja vazio.
 
-A função protegida `Wait_WriteFIFO_Empty(void)` é utilziada para este fim. Ela executa um estado de espera até que a FIFO esteja vazia.
+A função protegida `Wait_WriteFIFO_Empty(void)` é utilizada para este fim. Ela executa um estado de espera até que a FIFO esteja vazia.
 
 ## 1.2. Bit “Full” – FIFO cheio
 
@@ -58,6 +58,8 @@ Ou seja:
 - **1 (full)**: FIFO saturado → o host deve parar de enviar e aguardar.
 
 Quando o FIFO está cheio, a controladora ainda está transferindo os dados anteriores para a SDRAM. Escrever nesse momento pode gerar perda de dados, pixels incorretos ou até travar o controlador se o fluxo for contínuo sem pausas.
+
+A função protegida `Wait_WriteFIFO_NotFull(void)` é utilizada para este fim. Ela executa um estado de espera até que a FIFO não estija mais cheia cheia.
 
 ## 1.3. Comportamento prático e controle de fluxo
 
@@ -152,7 +154,7 @@ Esse mecanismo garante que as leituras ocorram no ritmo correto, mesmo que o ace
 
 ## 3. Implicações Práticas
 
-- Controle de fluxo: O host deve monitorar os bits “empty” e “full” para evitar sobrecarga ou leitura prematura do FIFO.
-- Sincronização: Antes de alterar registradores relacionados à área de escrita ou comandos gráficos, garanta que o FIFO esteja vazio.
-- Desempenho: O tamanho reduzido do FIFO limita a taxa de transferência contínua. Por isso, em operações de alta taxa de atualização (como no flush do LVGL), é importante enviar dados em blocos (chunks) e esperar o FIFO liberar espaço entre cada bloco.
-- Estabilidade: Ignorar o estado do FIFO pode causar falhas intermitentes e artefatos gráficos, pois dados podem ser perdidos ou sobrescritos internamente.
+- **Controle de fluxo**: O host deve monitorar os bits “empty” e “full” para evitar sobrecarga ou leitura prematura do FIFO.
+- **Sincronização**: Antes de alterar registradores relacionados à área de escrita ou comandos gráficos, garanta que o FIFO esteja vazio.
+- **Desempenho**: O tamanho reduzido do FIFO limita a taxa de transferência contínua. Por isso, em operações de alta taxa de atualização (por exemplo, com uso no callback flush_cb do LVGL), é importante enviar dados em blocos (chunks) e esperar o FIFO liberar espaço entre cada bloco.
+- **Estabilidade**: Ignorar o estado do FIFO pode causar falhas intermitentes e artefatos gráficos, pois dados podem ser perdidos ou sobrescritos internamente.

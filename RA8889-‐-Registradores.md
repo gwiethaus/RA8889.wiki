@@ -21,3 +21,5 @@ O RA8889 fornece um procedimento especial para minimizar o fluxo de configuraç�
 2. Configure a posição de escrita de uma imagem a partir do registrador REG[5Fh] até REG[62h].
 3. Realize uma escrita de endereço para apontar para o Registrador da Porta de Dados da Memória (REG[04h]).
 4. Realize escritas de dados para preencher a janela em posições que desejar. Cada escrita na Porta de Dados da Memória incrementará automaticamente o endereço de memória interno.
+
+>>Nota: PAra entender como funciona a fila FIFO de escrita de memória, sugiro ler sobre o assunto em xxxxxxxxxxx

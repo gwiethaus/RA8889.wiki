@@ -42,43 +42,113 @@ Traduzindo:
 
 Isso significa que, se você enviar dados e imediatamente alterar o registrador de endereço ou emitir outro comando gráfico, há risco de **dados ainda no FIFO não terem sido gravados na memória**, corrompendo a imagem ou travando o controlador. Em resumo, antes de alterar qualquer registrador, confirme que o FIFO esteje vazio.
 
+A função protegida `Wait_WriteFIFO_Empty(void)` é utilziada para este fim. Ela executa um estado de espera até que a FIFO esteja vazia.
+
 ## 1.2. Bit “Full” – FIFO cheio
 
 O bit “Full” é o outro extremo do controle do FIFO. Quando o bit está em 1, significa que o buffer interno atingiu sua capacidade máxima e não pode receber novos dados no momento.
 
 O datasheet diz:
 
-> **Only when Memory Write FIFO is not full, MPU may write another one pixel.**
+> *Only when Memory Write FIFO is not full, MPU may write another one pixel.*
 
 Ou seja:
 
-- *0 (not full)*: ainda há espaço no FIFO → o host pode continuar enviando dados.
-- *1 (full)*: FIFO saturado → o host deve parar de enviar e aguardar.
+- **0 (not full)**: ainda há espaço no FIFO → o host pode continuar enviando dados.
+- **1 (full)**: FIFO saturado → o host deve parar de enviar e aguardar.
 
 Quando o FIFO está cheio, a controladora ainda está transferindo os dados anteriores para a SDRAM. Escrever nesse momento pode gerar perda de dados, pixels incorretos ou até travar o controlador se o fluxo for contínuo sem pausas.
 
+## 1.3. Comportamento prático e controle de fluxo
 
+O FIFO interno da controladora é muito menor do que o volume de dados normalmente enviado para atualizar a tela. Por isso, o host precisa implementar algum tipo de controle de fluxo (flow control). Isso pode ser feito de duas formas:
 
+- **Polling direto**: ler o registrador de status e só enviar novos dados enquanto o bit FULL = 0.
+- **Envio em blocos (chunked)**: dividir os dados em pequenos blocos (ex: 16 ou 32 pixels por vez) e aguardar alguns microssegundos entre blocos para permitir o esvaziamento do FIFO.
 
+Essa estratégia evita congestionamento e garante que o barramento opere de forma confiável, mesmo em altas frequências de SPI ou em transferências de grandes áreas de pixels.
 
+## 1.4. Resumo visual do funcionamento
 
+|Estado do FIFO            | Bit FULL | Bit EMPTY | Situação                    | Ação recomendada                                    |
+|:-------------------------|:--------:|:---------:|:----------------------------|:----------------------------------------------------|
+|FIFO vazio                | 0        | 1         | Nenhum dado pendente        |Pode trocar registrador ou iniciar nova escrita      |
+|FIFO parcialmente ocupado | 0        | 0         | Dados sendo processados     |Pode continuar escrevendo enquanto não estiver cheio |
+|FIFO cheio                | 1        | 0         | Sem espaço disponível       |Parar escrita e aguardar liberar espaço              |
 
+## 1.5. Em resumo
+
+O **FIFO de escrita** age como um **tampão entre o microcontrolador e a SDRAM do display*. Ele precisa ser respeitado para evitar que dados sejam corrompidos ocasionando travamentos. Desta forma, esteja ciente de que:
+
+- Escrever apenas quando o FIFO não estiver cheio (FULL = 0)
+- Alterar registradores apenas quando o FIFO estiver vazio (EMPTY = 1)
+
+Essa simples regra garante comunicação estável, previsível e segura entre o MCU e o display, especialmente em operações gráficas de alta velocidade.
 
 ## 2. FIFO de Leitura (Host Memory Read FIFO)
 
-O FIFO de leitura funciona no sentido oposto: é usado quando o host lê dados da memória da controladora (por exemplo, leitura de pixels).
-
-O bit 5 do registrador de status, **Status Register (STSR)**, indica o estado do FIFO de leitura:
+O **FIFO de leitura** é o buffer interno usado quando o host precisa ler dados da memória da controladora, por exemplo, para verificar o conteúdo de um pixel, capturar uma área da tela ou fazer operações de cópia. Assim como no **FIFO de escrita**, a controladora usa dois bits no registrador de status (STSR) para indicar o estado desse buffer:
 
 <pre>
 <b>Status Register (STSR)</b>
+
 bit 5 - Host Memory Read FIFO Full
 0: FIFO não está cheio
 1: FIFO está cheio
+
+bit 4 - Host Memory Read FIFO Empty
+0: FIFO contém dados (não está vazio)
+1: FIFO está vazio
 </pre>
 
-Quando o FIFO está **cheio**, significa que a controladora já preencheu o buffer interno com os dados solicitados e o host pode lê-los sem esperar.
-Da mesma forma, o tamanho é pequeno: cerca de **64 pixels em 8bpp, 32 em 16bpp, 16 em 24bpp**, o que também corresponde a um buffer de cerca de 64 bytes.
+## 2.1. Bit “Full” – FIFO cheio
+
+Quando o bit “Full” está em 1, significa que o **FIFO de leitura já está carregado com dados válidos**, prontos para serem lidos pelo host.
+
+O datasheet explica:
+
+> *When Memory Read FIFO is full, MPU may read 8bpp data 64 pixels, or 16bpp data 32 pixels, 24bpp data 16 pixels directly.*
+
+Ou seja, o buffer contém:
+- 64 pixels em 8bpp, ou
+- 32 pixels em 16bpp, ou
+- 16 pixels em 24bpp,
+
+Isso representa cerca de 64 bytes de dados — a mesma profundidade existente no **FIFO de escrita**. Nesse estado, o host pode realizar leituras sucessivas sem esperar, até que o FIFO seja esvaziado.
+
+## 2.2. Bit “Empty” – FIFO vazio
+
+O bit **“Host Memory Read FIFO empty”** (bit 4) indica quando o FIFO está vazio, ou seja, não há mais dados disponíveis para leitura.
+
+- **0 (not empty)**: ainda há dados disponíveis — o host pode continuar lendo.
+- **1 (empty)**: todos os dados foram lidos — o host deve aguardar até que o controlador preencha o FIFO novamente a partir da SDRAM.
+
+Em outras palavras, enquanto o FIFO estiver vazio, o MCU não deve tentar ler, pois os dados ainda não foram preparados internamente pela controladora.
+
+## 2.3. Como o fluxo de leitura funciona
+
+1. O host envia um comando de leitura para um endereço específico da SDRAM.
+2. A controladora busca os dados internamente e preenche o FIFO de leitura.
+3. Quando o FIFO fica cheio (bit FULL = 1), o host pode começar a ler os bytes/pixels.
+4. A cada leitura, o FIFO vai sendo esvaziado.
+5. Quando o FIFO fica vazio (bit EMPTY = 1), o host deve aguardar até que novos dados sejam transferidos para o buffer.
+
+Esse mecanismo garante que as leituras ocorram no ritmo correto, mesmo que o acesso interno à SDRAM seja mais lento que o barramento externo (SPI/MPU).
+
+## 2.4. Tabela de estados do FIFO de leitura
+
+|Estado do FIFO               | Bit FULL | Bit EMPTY | Situação                                    | Ação recomendada                      |
+|:----------------------------|:--------:|:---------:|:--------------------------------------------|:--------------------------------------|
+|FIFO vazio                   |0         | 1         | Nenhum dado disponível                      | Aguardar novos dados serem carregados |
+|FIFO parcialmente preenchido |0         | 0         | Dados sendo carregados ou parcialmente lidos| Pode continuar lendo se houver dados  |
+|FIFO cheio                   |1         | 0         | Dados prontos para leitura                  | Ler até o FIFO começar a esvaziar     |
+
+## 2.5. Considerações práticas
+
+- **Não ler prematuramente**: se o FIFO estiver vazio, o dado retornado pode ser inválido.
+- **Evitar estouro**: se a leitura for mais lenta que o preenchimento, o FIFO pode ser recarregado internamente e sobrescrever dados anteriores — portanto, ler de forma contínua e no ritmo do controlador.
+- **Sincronização**: para leituras repetidas, verificar os bits FULL/EMPTY evita leituras incorretas ou travamentos.
+- **Capacidade reduzida**: o FIFO é pequeno, portanto leituras de áreas grandes devem ser feitas em blocos, respeitando o tempo de recarga entre cada bloco.
 
 ## 3. Implicações Práticas
 

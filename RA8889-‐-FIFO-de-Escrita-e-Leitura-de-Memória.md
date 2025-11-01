@@ -23,7 +23,7 @@ O bit 6 do registrador de status, **Status Register (STSR)**, indica o estado de
     </tr>
 </table>
 
-
+ This is <span style="color: red;">red text</span> in Markdown.
 
 Quando o FIFO está vazio, significa que a controladora já processou todos os dados enviados anteriormente e está pronta para receber novos.
 Segundo o datasheet do RA8889:

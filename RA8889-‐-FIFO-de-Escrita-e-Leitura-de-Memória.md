@@ -10,7 +10,25 @@ O FIFO de escrita é utilizado quando o host (ESP32, MCU, etc.) envia dados para
 
 O bit 6 do registrador de status, **Status Register (STSR)**, indica o estado desse FIFO:
 
+span.ingredient {
+  color: red;
+}
+
+<p>
+  Add the <span class="ingredient">basil</span>,
+  <span class="ingredient">pine nuts</span> and
+  <span class="ingredient">garlic</span> to a blender and blend into a paste.
+</p>
+
+<p>
+  Gradually add the <span class="ingredient">olive oil</span> while running the
+  blender slowly.
+</p>
+
+
+
 <span "color:blue">Status Register (STSR)</span>
+
 <span "color:blue">
   bit 6 - Host Memory Write FIFO Empty
   0: FIFO contém dados (não está vazio)

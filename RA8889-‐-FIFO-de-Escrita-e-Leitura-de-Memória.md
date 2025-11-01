@@ -10,7 +10,7 @@ O FIFO de escrita é utilizado quando o host (ESP32, MCU, etc.) envia dados para
 
 O bit 6 do registrador de status, **Status Register (STSR)**, indica o estado desse FIFO:
 
-<span "color:blue"><b>Status Register (STSR)</b></span>
+<span "color:blue">Status Register (STSR)</span>
 <span "color:blue">
   bit 6 - Host Memory Write FIFO Empty
   0: FIFO contém dados (não está vazio)

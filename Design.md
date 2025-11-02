@@ -12,15 +12,7 @@ $${\color{red}Welcome \space \color{lightblue}To \space \color{orange}Stackoverf
 
 link para nova pagina: [Look, ma! Red!](red)
 
-a[href='red'] {
-    color: red;
-    pointer-events: none;
-    cursor: default;
-    text-decoration: none;
-}
-<a href="red">Look, ma! Red!</a>
-
-
+**My Bold Text, in red color.**{: style="color: red; opacity: 0.80;" }
 
 🔴🟠🟡🟢🔵🟣🟤⚫⚪🔘🛑⭕
 

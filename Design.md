@@ -3,8 +3,8 @@ $\color{Blue}{\textbf{Normal, Bold and colored text}}$ \
 $\color{Purple}\large{\textsf{Large, colored text}}$ \
 $\color{Yellow}\large{\textbf{Large, Bold and colored text}}$ \
 $\color{Red}\Huge{\textsf{Huge, colored text}}$ \
-$\color{Orange}\Huge{\textbf{Huge, Bold and colored text}}$
-$${\color{red}Welcome \space \color{lightblue}To \space \color{orange}Stackoverflow}$$
+$\color{Orange}\Huge{\textbf{Huge, Bold and colored text}}$ \
+$${\color{red}Welcome \space \color{lightblue}To \space \color{orange}Stackoverflow}$$ \
 
 - ![#f03c15](https://placehold.co/15x15/f03c15/f03c15.png) `#f03c15`
 - ![#c5f015](https://placehold.co/15x15/c5f015/c5f015.png) `#c5f015`

@@ -12,7 +12,7 @@ $${\color{red}Welcome \space \color{lightblue}To \space \color{orange}Stackoverf
 
 link para nova pagina: [Look, ma! Red!](red)
 
-**My Bold Text, in red color.**{: style="color: red; opacity: 0.80;" }
+<strong style="color: red; opacity: 0.80;">My Bold Text, in red color.</strong>
 
 🔴🟠🟡🟢🔵🟣🟤⚫⚪🔘🛑⭕
 

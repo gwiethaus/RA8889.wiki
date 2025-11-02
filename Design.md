@@ -14,8 +14,6 @@ link para nova pagina: [Look, ma! Red!](red)
 
 <strong>My Bold Text.</strong>
 
-%md ###  <span style="color:red">text</span>
-
 
 
 🔴🟠🟡🟢🔵🟣🟤⚫⚪🔘🛑⭕

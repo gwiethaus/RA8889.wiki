@@ -158,3 +158,58 @@ Esse mecanismo garante que as leituras ocorram no ritmo correto, mesmo que o ace
 - **Sincronização**: Antes de alterar registradores relacionados à área de escrita ou comandos gráficos, garanta que o FIFO esteja vazio.
 - **Desempenho**: O tamanho reduzido do FIFO limita a taxa de transferência contínua. Por isso, em operações de alta taxa de atualização (por exemplo, com uso no callback flush_cb do LVGL), é importante enviar dados em blocos (chunks) e esperar o FIFO liberar espaço entre cada bloco.
 - **Estabilidade**: Ignorar o estado do FIFO pode causar falhas intermitentes e artefatos gráficos, pois dados podem ser perdidos ou sobrescritos internamente.
+
+
+## 4. Uso eficiente do FIFO e impacto no desempenho
+
+ 
+> **Resumo**: Ao encher o FIFO de escrita até sua capacidade máxima (64 bytes) e enviar dados em blocos contínuos, observamos uma redução do tempo de desenho de **436 ms** para **55 ms** ao atualizar **1/5 da tela de (800 x 480 x 2bbp)** — um ganho de ≈ **7.75×**.
+> Essa otimização demonstra claramente que o desempenho prático do controlador é fortemente limitado pelo tamanho do FIFO e pelo controle de fluxo do host.
+
+### O que foi feito
+
+- Em vez de enviar pixels um a um com esperas entre cada envio, o firmware passa a preencher o FIFO até 64 bytes por vez (o limite documentado) e só então aguarda o FIFO liberar espaço para o próximo bloco.
+
+- Essa estratégia mantém o pipeline do controlador mais contínuo, reduzindo latência por transação e overhead de comandos/handshake.
+
+> Percebendo que os MCU da linha AVR como (Arduino Uno, Mega 2560, por exemplo) não possuem DMA interno para transferência via SPI o que torna mais lento em comapração a transferência em volumes realziados pelo DMA de um ESP32 S2/S3/C3 e outros.
+
+### Por que funciona
+
+O FIFO atua como um tampão entre o barramento do MCU e a SDRAM do controlador. Preenchê-lo maximiza a utilização do barramento externo e minimiza o tempo perdido em trocas de contexto.
+
+Como o FIFO é pequeno, o ganho vem de reduzir a frequência com que o MCU precisa interromper o fluxo para checar/esperar o esvaziamento.
+
+### Medida prática
+
+- Antes 750 ms para 1/5 da tela (sem DMa e código mal dimenionado com muitos overhead devido as transações e uso de CS=0, Cs=1 pra cada transferencia de byte). 
+- Antes: 426 ms para 1/5 da tela (sem uso de DMA, otimização Otimizado com bloqueio de transação e CS assumindo um apenas no inicio e fim do bloco de transferência). Novas funções foram melhoradas para efeito como StartWrite(), EndWrite(), LockBus() e UnlockBus()
+- Depois: 55 ms para 1/5 da tela (com uso de DMA).
+- Fator de melhoria: ≈ 7.75×.
+
+### Sugestão para futuras versões (ex.: RA8890)
+
+Aumentar a profundidade do FIFO permitiria enviar blocos maiores por interrupção, reduzindo ainda mais overhead por transação e melhorando throughput em operações de alto volume (ex.: flushs do LVGL, transferências de imagens).
+
+Recomenda-se ao fabricante considerar opções configuráveis (p. ex. FIFO ajustável por firmware) ou modos burst maiores para aplicações que usam MCUs rápidos.
+
+Trade-offs e observações
+
+FIFO maior melhora throughput, mas:
+
+aumenta a área de silício e consumo de energia do chip;
+
+exige lógica adicional para gerenciamento de buffer e consistência;
+
+pode aumentar a latência para certas operações se mal projetado (por exemplo, se o controlador priorizar grandes bursts sobre tarefas de tempo real).
+
+Portanto, um compromisso prudente é oferecer um FIFO moderadamente maior (por exemplo, 256–512 bytes) e/ou um modo “burst” ativável por registro para sistemas que realmente precisam de alto throughput.
+
+Conclusão
+
+Para a maioria dos projetos com MCUs modernos, um FIFO maior (ou modos de burst) seria uma melhoria prática de alto impacto — especialmente para interfaces gráficas que mandam grandes áreas de pixels.
+
+Enquanto o hardware atual limita a 64 bytes, o ganho já obtido com preenchimento eficiente do FIFO serve como orientação clara: projetar drivers que explorem o FIFO ao máximo traz enormes ganhos de desempenho.
+
+Quer que eu acrescente essa “Nota de Engenharia” ao final do seu artigo sobre FIFO, ou prefieres colocá-la como um destaque (callout) logo após a seção de otimização prática? Posso também gerar uma versão curta (1–2 frases) para colocar como resumo no início do wiki.
+

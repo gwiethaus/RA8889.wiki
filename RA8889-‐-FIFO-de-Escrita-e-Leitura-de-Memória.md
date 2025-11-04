@@ -254,6 +254,31 @@ void RA8889::WritePixels(const void* color_buffer,
 }
 ```
 
+#### Ciclo dos valores que assume as variáveis etapa
+
+Valores iniciais de partida:
+| Variável               | Valor       |
+|:-----------------------|:-----------:|
+| num_pixels             | 65          |
+| bytesPerPixel          | 2           |
+| size_pixel             | 2           |
+| pixelsPerChunk         | 32          |
+| RA8889_FIFO_SIZE       | 64          |
+| pixelsRemaining        | 0           |
+| thisChunk              | 0           |
+| bytesThisChunk         | 0           |
+| i                      | 1           |
+
+Acompanhamneto no loop:
+| Variável          | Ciclo 1     | Ciclo 2     | Ciclo 3     |
+|:------------------|:-----------:|:-----------:|:-----------:|      
+| pixelsSent        | 0           | 32          | 64          |
+| pixelsRemaining   | 64          | 32          | 1           |
+| thisChunk         | 32          | 32          | 1           |
+| bytesThisChunk    | 64          | 64          | 2           |
+| ptr               | +64         | +128        | +130        |
+| pixelsSent        | 32          | 64          | 65          |
+
 ### Conclusão
 
 Para a maioria dos projetos com MCUs modernos, um FIFO maior (ou modos de burst) seria uma melhoria prática de alto impacto — especialmente para interfaces gráficas que mandam grandes áreas de pixels. Enquanto o hardware atual limita a 64 bytes, o ganho já obtido com preenchimento eficiente do FIFO serve como orientação clara: projetar drivers que explorem o FIFO ao máximo traz enormes ganhos de desempenho.

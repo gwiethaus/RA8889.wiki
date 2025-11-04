@@ -267,7 +267,6 @@ Valores iniciais de partida:
 | pixelsRemaining        | 0           |
 | thisChunk              | 0           |
 | bytesThisChunk         | 0           |
-| i                      | 1           |
 
 Acompanhamneto no loop:
 | Variável          | Ciclo 1     | Ciclo 2     | Ciclo 3     |

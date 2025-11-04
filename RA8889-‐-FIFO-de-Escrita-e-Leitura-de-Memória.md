@@ -189,27 +189,72 @@ Como o FIFO é pequeno, o ganho vem de reduzir a frequência com que o MCU preci
 
 ### Sugestão para futuras versões (ex.: RA8890)
 
-Aumentar a profundidade do FIFO permitiria enviar blocos maiores por interrupção, reduzindo ainda mais overhead por transação e melhorando throughput em operações de alto volume (ex.: flushs do LVGL, transferências de imagens).
+- Aumentar a profundidade do FIFO permitiria enviar blocos maiores por interrupção, reduzindo ainda mais overhead por transação e melhorando throughput em operações de alto volume (ex.: emprego do flushs do LVGL, transferências de imagens).
+- Recomenda-se ao fabricante considerar opções configuráveis (p. ex. FIFO ajustável por firmware) ou modos burst maiores para aplicações que usam MCUs rápidos.
 
-Recomenda-se ao fabricante considerar opções configuráveis (p. ex. FIFO ajustável por firmware) ou modos burst maiores para aplicações que usam MCUs rápidos.
+### Trade-offs e observações
 
-Trade-offs e observações
-
-FIFO maior melhora throughput, mas:
-
-aumenta a área de silício e consumo de energia do chip;
-
-exige lógica adicional para gerenciamento de buffer e consistência;
-
-pode aumentar a latência para certas operações se mal projetado (por exemplo, se o controlador priorizar grandes bursts sobre tarefas de tempo real).
+FIFO maiores melhoram o throughput, mas geral algumas desvantagens como:
+- Aumento da área de silício e consumo de energia do chip;
+- Exige lógica adicional para gerenciamento de buffer e consistência;
+- Pode aumentar a latência para certas operações se mal projetado (por exemplo, se o controlador priorizar grandes bursts sobre tarefas de tempo real).
 
 Portanto, um compromisso prudente é oferecer um FIFO moderadamente maior (por exemplo, 256–512 bytes) e/ou um modo “burst” ativável por registro para sistemas que realmente precisam de alto throughput.
 
-Conclusão
+### Código de Teste
 
-Para a maioria dos projetos com MCUs modernos, um FIFO maior (ou modos de burst) seria uma melhoria prática de alto impacto — especialmente para interfaces gráficas que mandam grandes áreas de pixels.
+O código a seguir está integrado na biblioteca do driver para gerenciar o RA8889. Aqui é descrito o funcionamento do código de sua parte principal que foi utilizada nos testes.
 
-Enquanto o hardware atual limita a 64 bytes, o ganho já obtido com preenchimento eficiente do FIFO serve como orientação clara: projetar drivers que explorem o FIFO ao máximo traz enormes ganhos de desempenho.
+```c++
+void RA8889::WritePixels(const void* color_buffer,
+                         uint32_t num_pixels,
+                         bool auto_increment
+                         ) 
+{
+  if(!auto_increment) GotoPixel_XY(0, 0);      // Posição inicial
 
-Quer que eu acrescente essa “Nota de Engenharia” ao final do seu artigo sobre FIFO, ou prefieres colocá-la como um destaque (callout) logo após a seção de otimização prática? Posso também gerar uma versão curta (1–2 frases) para colocar como resumo no início do wiki.
+  // Determina quantos pixels cabem em um FIFO do RA8889
+  uint8_t bytesPerPixel = _bpp/8;                              //bytes por pxiel baseado no bits per pixel (8/16/24)
+  uint8_t size_pixel = bytesPerPixel == 3 ? 4 : bytesPerPixel; //Se for 24 bpp (3 bytes/pixel), arredondar para 4 mantendo alinhamento SPI/DMA.
+
+  uint32_t pixelsPerChunk = RA8889_FIFO_SIZE / size_pixel;     //numero de pixels que cabem no FIFO
+  uint32_t bytesPerChunk = pixelsPerChunk * bytesPerPixel;     //quantos bytes por chunck ira ocupar
+
+  uint32_t pixelsSent = 0;
+  const uint8_t* ptr = static_cast<const uint8_t*>(color_buffer); 
+
+  uint32_t pixelsRemaining = 0;
+  uint32_t thisChunk = 0;
+  uint32_t bytesThisChunk = 0;
+  uint16_t i = 1;
+  
+  _bus->CmdWrite(REG_MRWDP);                   // Memory Data Read/Write Port
+  uint32_t t0 = millis();                      //Tempo de inicial para desemepnho
+
+  while (pixelsSent < num_pixels) {
+    // Calcula quantos pixels ainda restam
+    pixelsRemaining = num_pixels - pixelsSent;         //pixel restantes depois que enviou algo
+    thisChunk = (pixelsRemaining < pixelsPerChunk) ? pixelsRemaining : pixelsPerChunk;
+    bytesThisChunk = thisChunk * bytesPerPixel;
+
+    
+    // Envia bloco de pixels via SPI (rápido)
+    _bus->LockBus();
+    _bus->WriteBytes(ptr, bytesThisChunk);
+    _bus->UnlockBus();
+
+    ptr += bytesThisChunk;
+    pixelsSent += thisChunk;
+
+    // Espera FIFO liberar antes do próximo bloco
+    Wait_WriteFIFO_NotFull();
+   }
+   Serial.printf("Envio DrawPixels() em %u ms\n", millis() - t0);    
+
+}
+```
+
+### Conclusão
+
+Para a maioria dos projetos com MCUs modernos, um FIFO maior (ou modos de burst) seria uma melhoria prática de alto impacto — especialmente para interfaces gráficas que mandam grandes áreas de pixels. Enquanto o hardware atual limita a 64 bytes, o ganho já obtido com preenchimento eficiente do FIFO serve como orientação clara: projetar drivers que explorem o FIFO ao máximo traz enormes ganhos de desempenho.
 

@@ -27,7 +27,7 @@ Observe que na figura acima, os primeiros dois bits de prefixo A0 e WR# é o val
 
 ### Prefixos
 
-**RA8876 / RA8877 / RA8889***
+**RA8876 / RA8877 / RA8889**
 ```c++
 #define SPI_CMDWRITE     0x00  // Escrever Comando
 #define SPI_DATAWRITE    0x80  // Escrever Dado

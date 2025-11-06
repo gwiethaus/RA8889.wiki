@@ -7,7 +7,11 @@ Além disso, é o sinal **CS (Chip Select)** é responsável por delimitar o in�
 - Quando CS vai para nível lógico baixo, a controladora entende que uma nova operação será iniciada.
 - Quando CS volta ao nível alto, a operação é finalizada.
 
-(Colocar uma figura como funciona o timming)
+<span align=center>
+<img width="632" height="398" alt="Image" src="https://github.com/user-attachments/assets/f6ccac31-fb65-4de1-bcea-05ae45d124bd"/><br>
+**Figura** - Timming de leitura de registrador de Status
+</span>
+
 
 ## Mapeamento de Marcadores de Controle (SPI Prefix Byte)
 

@@ -22,7 +22,7 @@ O RA8889 é um controlador gráfico avançado que possui memória própria inter
 
 ## 2. Canvas, Screen e VRAM
 
-### 2.1 Canvas
+## 2.1 Canvas
 
 A área de memória disponível para escrita é chamada de **"tela - canvas"**. Ela é definida por um endereço inicial linear e uma **largura (ou passo - stride)** por linha de varredura. O canvas é o **"framebuffer"** virtual completo disponível na estrutura que compõe a VRAM/SDRAM do RA8889. Ela define a organização dos dados de imagem na VRAM. Cada canvas possui um endereço inicial na SDRAM e um pitch fixo
 
@@ -38,11 +38,11 @@ Exemplo: Tela 800×480 → canvas width (pitch) = 800 pixels.
 
 O endereço e a largura devem ser múltiplos de 4, e a largura máxima é 8188. Por padrão, a tela começa no endereço 0 e tem a mesma largura da tela. Dentro da área da tela, há uma janela móvel que define a área exata onde o desenho será realizado.
 
-### 2.2 Screen
+## 2.2 Screen
 
 O screen é a tela física exibida ao usuário. A resolução da tela (por exemplo, 800×480) determina o número de pixels visíveis na horizontal e na vertical. A partir da tela pode ser feita operações de leitura ou escrita na página ativa do canvas (endereço definido por `MainImage_StartAddress()`). O controlador calcula automaticamente o endereço de cada pixel a partir do endereço inicial, pitch e coordenadas X/Y do pixel.
 
-### 2.3 2.3 VRAM (SDRAM)
+## 2.3 VRAM (SDRAM)
 
 O RA8889 possui memória SDRAM dedicada (geralmente de 16 MB interno) e é a principal memória do video. A VRAM pode ser dividida em várias páginas/camadas, cada uma correspondendo a um framebuffer completo, ou seja, ela armazena um ou mais canvas completos organizados em páginas. Assim, Cada página pode ocupar:
 
@@ -62,7 +62,7 @@ Cada página corresponde a uma imagem completa da tela (um canvas inteiro). Isso
 
 ## 3. Pixels e Window (Janela Ativa)
 
-### 3.1 Pixels
+## 3.1 Pixels
 
 Cada pixel é armazenado através do uso de endereço ou por coordenada (x,y) na VRAM, dependendo do modo como foi configurado isso no registrador `0x5E (Color Depth of Canvas & Active Window (AW_COLOR))` bit 2. Os cálculos da posição do pixel em seu endereço real de memória de um pixel é realizado automaticamente como:
 
@@ -113,7 +113,7 @@ A janela indica onde os dados gráficos serão desenhados no canvas. Somente os 
 - Apenas os pixels dentro da área ativa são realmente escritos.
 - Permite atualizações parciais otimizadas (ex.: integração com LVGL).
 
-# 4. Sequência de atualização de tela
+## 4. Sequência de atualização de tela
 
 **1. Inicialização do canvas**
 - Define o endereço inicial (`CanvasImage_StartAddr()`) e o pitch (`CanvasImage_Width()`).

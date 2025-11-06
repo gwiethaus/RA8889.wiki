@@ -37,7 +37,7 @@ Além disso, é o sinal **CS (Chip Select)** é responsável por delimitar o in�
 #define SPI_STATUSREAD   0xC0  // Ler Status
 ```
 
-### Exemplo de escrita de comando simples
+### Exemplo de Envio de Comando Único
 
 ```cpp
 void Bus_SPI::CmdWrite(uint8_t cmd)
@@ -51,9 +51,11 @@ void Bus_SPI::CmdWrite(uint8_t cmd)
 ```
 
 Quando enviar um único comando/dado por vez funciona bem quando realiza operações curtas como:
-- Configurar modo gráfico
-- Ajustar ponteiros internos
+- Configuração de registradores internos
+- Seleção de modo gráfico
+- Ajustar ponteiro interno de memória
 - Configurar registradores de cor/forma
+- Controle de IRQ, PWM etc.
 
 Nessas situações a sequência abaixo se torna suficiente para operações simples:
 
@@ -70,7 +72,9 @@ CS baixo → prefixo → comando/dado → CS alto
 | **Payload**      | Comando ou dados em si (1 ou mais bytes)                                   |
 | **CS = HIGH**    | Finaliza a transação                                                       |
 
-### Por que LockBus / UnlockBus existe?
+### Exemplo de Transferências Longas (DMA, Imagens, Buffers)
+
+Ao enviar grandes blocos de dados, não é eficiente alternar CS a cada byte. 
 
 Quando enviamos **muitos dados consecutivos**, como:
 
@@ -81,9 +85,9 @@ Quando enviamos **muitos dados consecutivos**, como:
 
 Se fizermos CS subir e descer a cada byte ou palavra, isso causa:
 
-- sobrecarga (overhead) na transmissão
+- sobrecarga (overhead) na comunicação
+- quebra da lógica interna de auto-incremento de endereço do RA88xx
 - redução drástica na velocidade real do SPI
-- quebra da lógica interna de auto-incremento do RA88xx
 
 Para evitar isso, usa-se uma estrutura de bloqueio de bus ou Lock Bus:
 
@@ -95,7 +99,7 @@ _bus->UnlockBus();       // CS volta ao alto no final
 
 Assim, a controladora interpreta todo o bloco como:
 
-> "Isto é tudo do mesmo tipo (dados), continue armazenando no endereço que já te informei".
+> "Todos esses bloco são dados sequenciais de mesmo tipo, continue armazenando no endereço que já te informei".
 
 | Conceito             | Função                                             |
 |:---------------------|:---------------------------------------------------|
@@ -105,9 +109,6 @@ Assim, a controladora interpreta todo o bloco como:
 | WriteBytes           | Usado para operações em massa                      |
 | LockBus/UnlockBus    | Mantém CS baixo, otimiza transmissões longas (DMA) |
 
+## Conclusão
 
-
-
-
-
-
+Entender o esquema de prefixo + CS é essencial para comunicação correta e eficiente com as controladoras RA887x/RA8889. A diferenciação clara entre comando e dado garante que a controladora interprete corretamente cada etapa da configuração e da escrita gráfica, enquanto o uso de LockBus/UnlockBus evita overhead e maximiza o desempenho em operações de alto volume, como atualizações de framebuffer.

@@ -24,7 +24,7 @@ O RA8889 é um controlador gráfico avançado que possui memória própria inter
 
 ### 2.1 Canvas
 
-O canvas é o framebuffer virtual completo disponível na estrutura que compõe a VRAM/SDRAM do RA8889. Ela define a organização dos dados de imagem na VRAM. Cada canvas possui um endereço inicial na SDRAM e um pitch fixo
+A área de memória disponível para escrita é chamada de **"tela - canvas"**. Ela é definida por um endereço inicial linear e uma **largura (ou passo - stride)** por linha de varredura. O canvas é o **"framebuffer"** virtual completo disponível na estrutura que compõe a VRAM/SDRAM do RA8889. Ela define a organização dos dados de imagem na VRAM. Cada canvas possui um endereço inicial na SDRAM e um pitch fixo
 
 - Um endereço base na SDRAM (definido por `CanvasImage_StartAddr()`)
 - Uma largura de canvas (pitch) (definido por `CanvasImage_Width()`), que define quantos pixels formam uma linha da memória.

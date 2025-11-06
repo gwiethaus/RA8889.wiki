@@ -36,6 +36,8 @@ Exemplo: Tela 800×480 → canvas width (pitch) = 800 pixels.
 > [!NOTE]
 > Geralmente o pitch é definido apenas uma vez na inicialização do display, não mudando durante a operação.
 
+O endereço e a largura devem ser múltiplos de 4, e a largura máxima é 8188. Por padrão, a tela começa no endereço 0 e tem a mesma largura da tela. Dentro da área da tela, há uma janela móvel que define a área exata onde o desenho será realizado.
+
 ### 2.2 Screen
 
 O screen é a tela física exibida ao usuário. A resolução da tela (por exemplo, 800×480) determina o número de pixels visíveis na horizontal e na vertical. A partir da tela pode ser feita operações de leitura ou escrita na página ativa do canvas (endereço definido por `MainImage_StartAddress()`). O controlador calcula automaticamente o endereço de cada pixel a partir do endereço inicial, pitch e coordenadas X/Y do pixel.

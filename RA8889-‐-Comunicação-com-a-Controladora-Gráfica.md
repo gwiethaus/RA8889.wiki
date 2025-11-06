@@ -8,8 +8,8 @@ Além disso, é o sinal **CS (Chip Select)** é responsável por delimitar o in�
 - Quando CS volta ao nível alto, a operação é finalizada.
 
 <span align=center>
-<img width="632" height="398" alt="Image" src="https://github.com/user-attachments/assets/f6ccac31-fb65-4de1-bcea-05ae45d124bd"/><br>
-**Figura** - Timming de leitura de registrador de Status
+<img width="632" height="398" alt="Image" src="https://github.com/user-attachments/assets/d3a1b60a-faeb-421b-90c0-7b15171b8ec8"/><br>
+<b>Figura</b> - Timming de leitura de registrador de Status
 </span>
 
 

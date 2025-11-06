@@ -19,6 +19,23 @@ Além disso, é o sinal **CS (Chip Select)** é responsável por delimitar o in�
 > Observe que o RA8875 utiliza um esquema de prefixos distinto do RA8876/77/8889.
 > Por isso bibliotecas não são 100% compatíveis entre essas famílias.
 
+### Prefixos
+
+**RA8876 / RA8877 / RA8889***
+```c++
+#define SPI_CMDWRITE     0x00  // Escrever Comando
+#define SPI_DATAWRITE    0x80  // Escrever Dado
+#define SPI_DATAREAD     0xC0  // Ler Dado
+#define SPI_STATUSREAD   0x40  // Ler Status
+
+**RA8875**
+```c++
+#define SPI_CMDWRITE     0x80  // Escrever Comando
+#define SPI_DATAWRITE    0x00  // Escrever Dado
+#define SPI_DATAREAD     0x40  // Ler Dado
+#define SPI_STATUSREAD   0xC0  // Ler Status
+```
+
 ### Exemplo de escrita de comando simples
 
 ```cpp

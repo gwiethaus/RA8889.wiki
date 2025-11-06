@@ -27,6 +27,7 @@ Além disso, é o sinal **CS (Chip Select)** é responsável por delimitar o in�
 #define SPI_DATAWRITE    0x80  // Escrever Dado
 #define SPI_DATAREAD     0xC0  // Ler Dado
 #define SPI_STATUSREAD   0x40  // Ler Status
+```
 
 **RA8875**
 ```c++

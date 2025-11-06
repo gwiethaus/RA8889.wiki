@@ -7,14 +7,10 @@ Além disso, é o sinal **CS (Chip Select)** é responsável por delimitar o in�
 - Quando CS vai para nível lógico baixo, a controladora entende que uma nova operação será iniciada.
 - Quando CS volta ao nível alto, a operação é finalizada.
 
-<span align=center>
-<img width="632" height="398" alt="Image" src="https://github.com/user-attachments/assets/d3a1b60a-faeb-421b-90c0-7b15171b8ec8"/><br>
-</span>
-
 <p align="center">
   <img width="632" height="398" src="https://github.com/user-attachments/assets/d3a1b60a-faeb-421b-90c0-7b15171b8ec8"">
   <br>
-  <em>Figura – Timming de leitura de registrador de Status do RA8889</em>
+  <em><b>Figura</b> – Timming de leitura do registrador de Status pelo barramento **SPI 3 wire** do RA8889</em>
 </p>
 
 

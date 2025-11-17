@@ -1,8 +1,64 @@
+#FIFO (First In, First Out) 
+
+É um buffer interno que serve para armazenar dados temporariamente em ordem de chegada. Nos controladores gráficos da série RA887x/RA8889, essa FIFO é usada para intermediar transferências de dados entre o barramento SPI Master e os blocos internos do chip (como o motor BTE – BitBLT Engine). A ideia é evitar que o fluxo de dados contínuo seja interrompido ou que o chip fique esperando byte a byte: a FIFO absorve as rajadas de dados e entrega de forma contínua ao motor gráfico.
+
+## 🔄 Função da FIFO com SPI Master e a BTE (BitBLT Engine)
+
+Quando o RA8889 lê pixels, fontes ou caracteres de uma memória Flash externa via SPI Master os dados entram na FIFO. O motor BTE, por exemplo, consome esses dados da FIFO para realizar operações gráficas (copiar blocos, desenhar caracteres, preencher áreas). Desta forma, garante eficiência e sincronização entre a velocidade do SPI externo e a lógica interna do RA8889.
+
+## 🖥️ Memória de display (ou framebuffer)?
+
+O framebuffer (memória de vídeo interna ou externa que guarda os pixels da tela) é acessado diretamente pelo controlador gráfico. Assim, o RA8889 possui controladores dedicados para leitura/escrita dessa memória, que alimentam o painel LCD/TFT. A FIFO não é usada para esse acesso contínuo ao framebuffer e o acesso ao framebuffer é feito por controladores de memória especializados, que garantem o refresh da tela. 
+
+A FIFO é mais voltada para transferências de dados gráficos vindos de fora (via SPI Master) ou para operações internas do BTE.
+
 # Entendendo o FIFO de Escrita e Leitura de Memória
 
-As controladoras gráficas como a **RA8889** possuem pequenos buffers internos chamados FIFOs (First In, First Out), que servem como uma ponte entre o barramento de comunicação do microcontrolador (MPU/SPI) e a memória interna (SDRAM) usada para armazenar a imagem.
+As controladoras gráficas como a **RA8889** possuem pequenos buffers internos chamados FIFOs (First In, First Out), que servem como uma ponte entre o barramento de comunicação do microcontrolador (MPU/SPI) e a memória interna (SDRAM) usada para armazenar a imagem. Esta FIFO é aplicável apenas para SPI Master.
+
+>> A interface SPI Master permite que o chip converse com memórias externas (como memória Flash que armazema carac teres ou graficos, icones bem como a RAM externa) ou outros periféricos sem precisar de um microcontrolador MCU intermediário. Isso é útil, por exemplo, para carregar imagens, fontes, ícones ou dados gráficos diretamente de uma memória externa.
 
 Esses FIFOs são essenciais para que a transferência de dados entre o host e a controladora ocorra de forma organizada, sem perda de dados, mesmo quando a velocidade de escrita/leitura do microcontrolador não coincide exatamente com o ritmo interno da controladora.
+
+```text
+                ┌───────────────────────┐
+                │         MCU           │
+                │  (Microcontrolador)   │
+                └─────────┬─────────────┘
+                          │  SPI Slave
+                          ▼
+              ┌─────────────────────────┐
+              │         RA8889          │
+              │  ┌───────┐ ┌─────────┐  │
+              │  │ FIFO  │ │   BTE   │  │
+              │  └───────┘ └─────────┘  │
+              │           │             │
+              │           ▼             │
+              │  Controlador de Memória │
+              │  de Vídeo (Framebuffer) │
+              └─────────┬───────────────┘
+                        │
+        ┌───────────────┴───────────────┐
+        │                               │
+  SPI Master                        Framebuffer
+(Flash externa)                  (Memória de vídeo)
+        │                               │
+        ▼                               ▼
+┌─────────────────┐             ┌─────────────────┐
+│ Memória Flash   │             │ Display LCD/TFT │
+│ (imagens, fontes│             │                 │
+│  caracteres)    │             │                 │
+└─────────────────┘             └─────────────────┘
+```
+
+### 🔎 Explicação do fluxo
+
+- MCU → RA8889 (SPI Slave): a MCU envia comandos para o RA8889.
+- RA8889 → Flash externa (SPI Master): o RA8889 busca dados gráficos (imagens, fontes) usando sua interface SPI Master. Esses dados passam pela FIFO e são processados pelo BTE.
+- RA8889 → Framebuffer → Display: o controlador de memória de vídeo do RA8889 alimenta diretamente o display LCD/TFT com os pixels armazenados no framebuffer.
+- FIFO: funciona como um buffer temporário para dados vindos da Flash, não para o refresh contínuo do display.
+
+Assim pode-se ver claramente que a FIFO está ligada ao caminho SPI Master + BTE, enquanto o framebuffer é acessado diretamente pelo controlador de vídeo para atualizar a tela.
 
 ## 1. FIFO de Escrita (Host Memory Write FIFO)
 

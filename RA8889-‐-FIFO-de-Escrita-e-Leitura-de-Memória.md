@@ -2,6 +2,16 @@
 
 É um buffer interno que serve para armazenar dados temporariamente em ordem de chegada. Nos controladores gráficos da série RA887x/RA8889, essa FIFO é usada para intermediar transferências de dados entre o barramento SPI Master e os blocos internos do chip (como o motor BTE – BitBLT Engine). A ideia é evitar que o fluxo de dados contínuo seja interrompido ou que o chip fique esperando byte a byte: a FIFO absorve as rajadas de dados e entrega de forma contínua ao motor gráfico.
 
+**FIFO do BTE / Graphic Engine**
+- É um bloco de RAM FIFO de verdade
+- Com dezenas de bytes (ex.: 64 bytes)
+- Alimenta as operações internas de:
+  - BitBLT
+  - Fills
+  - Copy / Move
+  - ROP
+  - Operações de área
+
 ## 🔄 Função da FIFO com SPI Master e a BTE (BitBLT Engine)
 
 Quando o RA8889 lê pixels, fontes ou caracteres de uma memória Flash externa via SPI Master os dados entram na FIFO. O motor BTE, por exemplo, consome esses dados da FIFO para realizar operações gráficas (copiar blocos, desenhar caracteres, preencher áreas). Desta forma, garante eficiência e sincronização entre a velocidade do SPI externo e a lógica interna do RA8889.

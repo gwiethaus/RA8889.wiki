@@ -16,6 +16,8 @@ Após ter dado os passos iniciais do barramento de comunicação entra a MCU e o
 
 ### WritePixels()
 
+O código a seguir está integrado na biblioteca do driver para transferir grande quantidade de pixels de uma única vez fia SPI/I2C ou Parallel.
+
 ```c++
 void RA8889::WritePixels(const void* color_buffer,
                                uint32_t num_pixels,
@@ -69,6 +71,13 @@ void RA8889::WritePixels(const void* color_buffer,
 #endif
 }
 ```
+
+quando configurado SPI_ESP32_NATIVE para utilziar a bibliteoca nativa ESP-IDF do ESP32 e quando SPI_ARDUINO_CORE para utilziar a bibliteoca do arduino core. As funções de acesso direto ao SPI via DMA no ESP32 utilziando a bibliteoca nativa ESP-IDF são muito mais eficiente ao acesso ao hardware que por passagem e intermédio do arduino core (bibliotoeca SPI.h). 
+
+Na trasnfereência de DMA existe um buffer itenrno de dma de nommáximo suportado pelo ESP32 de 4096 bytes e mantido este buffer na classe do RA8889. O buffer de DMA está alinhado em 4 bytes quando a memoíria que contêm dos dados a ser transferido (framebuffer) se encontra na RAM no ESP32 (área de dados em torno de 389 Kb no ESP32-S3). Desta forma o alinhamen to de 4 bytes proporciona a trasferência de blocos da memoória principal em passos de 4 bytes por vez enquanto que se o framebuffer se encontrar na PSRAM (memp´roia externa, geralmentne de 8Mb) o alinhamentoé alterado para 1 byte por avançod e ponteiro interno. Apesar de por padrão o DMA está com seu buffer configurado com alinhamento de 4 bytes a mudança é feita automaticamente pelo driver do ESP-IDF, pois ele detecta se o ponteiro está sendo dirigido a blocos na PSRAM ou na RAM. 
+
+
+
 
 
 

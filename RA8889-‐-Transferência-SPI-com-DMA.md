@@ -164,7 +164,7 @@ void RA8889::WritePixels(const void* color_buffer,
 }
 ```
 
-### Ciclo dos valores que assume as variáveis etapa
+### Ciclo dos valores que assume as variáveis etapa (Algoritmo para `SPI_ARDUINO_CORE`
 
 **Valores iniciais de partida**:
 | Variável               | Valor       |

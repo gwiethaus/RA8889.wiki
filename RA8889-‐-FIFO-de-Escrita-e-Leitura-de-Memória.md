@@ -1,6 +1,15 @@
 # FIFO (First In, First Out) 
 
-É um buffer interno que serve para armazenar dados temporariamente em ordem de chegada. Nos controladores gráficos da série RA887x/RA8889, essa FIFO é usada para intermediar transferências de dados entre o barramento SPI Master e os blocos internos do chip (como o motor BTE – BitBLT Engine). A ideia é evitar que o fluxo de dados contínuo seja interrompido ou que o chip fique esperando byte a byte: a FIFO absorve as rajadas de dados e entrega de forma contínua ao motor gráfico.
+Nos controladores gráficos da série RA8875 / RA8876 / RA8889, a FIFO é um bloco físico interno de memória, projetado para suportar somente as operações internas do chip, como:
+
+- **Engine gráfica** (BTE / BitBLT Engine)
+- **SPI Master interno** (usado apenas nos modelos que leem dados de uma Flash externa, como o RA8876/RA8889)
+
+Essa FIFO não é utilizada para dados enviados pelo host via SPI/I²C/8080.
+
+O fluxo host → chip → VRAM é direto e não passa por nenhuma FIFO física.
+
+A função real da FIFO é permitir que os **módulos internos do chip** trabalhem em alta velocidade, absorvendo picos de leitura/escrita da VRAM ou da SPI Flash interna e mantendo os motores gráficos alimentados continuamente, sem perda de desempenho. Assim, operações como cópias de área, preenchimentos e processos de BitBLT podem ocorrer de forma eficiente, sem depender do ritmo externo do host.
 
 **FIFO do BTE / Graphic Engine**
 - É um bloco de RAM FIFO de verdade
@@ -14,7 +23,11 @@
 
 ## 🔄 Função da FIFO com SPI Master e a BTE (BitBLT Engine)
 
-Quando o RA8889 lê pixels, fontes ou caracteres de uma memória Flash externa via SPI Master os dados entram na FIFO. O motor BTE, por exemplo, consome esses dados da FIFO para realizar operações gráficas (copiar blocos, desenhar caracteres, preencher áreas). Desta forma, garante eficiência e sincronização entre a velocidade do SPI externo e a lógica interna do RA8889.
+Quando o RA8889 realiza leituras de pixels, fontes ou dados gráficos a partir de uma memória Flash externa através do **SPI Master interno**, esses dados são armazenados na **FIFO física dedicada ao SPI-Master**.
+
+A **Engine gráfica (BTE/BitBLT)**, por sua vez, utiliza sua própria FIFO interna para realizar operações como copiar blocos, preencher áreas ou executar funções gráficas internas.
+
+Essas FIFOs existem para manter eficiência e sincronização entre os módulos internos do chip — permitindo que tanto o SPI Master interno quanto o BTE operem em rajadas de dados, sem depender do ritmo do barramento externo ou da velocidade de acesso à VRAM.
 
 ## 🖥️ Memória de display (ou framebuffer)
 
@@ -24,51 +37,86 @@ A FIFO é mais voltada para transferências de dados gráficos vindos de fora (v
 
 # Entendendo o FIFO de Escrita e Leitura de Memória
 
-As controladoras gráficas como a RA8889 possuem pequenos buffers internos chamados FIFOs (First In, First Out). Esses buffers funcionam como uma ponte entre os dados recebidos (via barramento do microcontrolador ou via SPI Master) e os blocos internos da controladora, como o motor gráfico BTE (BitBLT Engine).
+O framebuffer (memória de vídeo interna ou externa que armazena os pixels exibidos) é acessado diretamente pelos blocos internos do controlador gráfico. No RA8889, controladores dedicados são responsáveis pela leitura e escrita dessa memória e por alimentar continuamente o painel LCD/TFT.
 
-A interface SPI Master permite que o chip acesse memórias externas, como Flash que armazena caracteres, gráficos e ícones, sem depender do microcontrolador. Os dados lidos entram na FIFO e são processados pelo BTE para operações gráficas (cópia de blocos, renderização de fontes, etc.).
+A FIFO não é utilizada para esse acesso contínuo à VRAM/framebuffer. O refresh da tela e o fluxo interno de pixels do display são feitos por controladores especializados, separados da FIFO.
 
-A FIFO não é usada para o acesso contínuo ao framebuffer (SDRAM) que alimenta o display. Esse acesso é feito por controladores dedicados de memória. A função da FIFO é garantir que transferências de dados gráficos ocorram de forma organizada e sem perdas, mesmo quando há diferença de velocidade entre a origem dos dados (MCU ou Flash externa) e o processamento interno da controladora.
+A FIFO é utilizada apenas pelos módulos internos que processam dados em rajadas, como o motor gráfico BTE e o SPI Master interno (quando presente).
 
 ```text
-                ┌───────────────────────┐
-                │         MCU           │
-                │  (Microcontrolador)   │
-                └─────────┬─────────────┘
-                          │  SPI Slave
-                          ▼
-              ┌─────────────────────────┐
-              │         RA8889          │
-              │  ┌───────┐ ┌─────────┐  │
-              │  │ FIFO  │ │   BTE   │  │
-              │  └───────┘ └─────────┘  │
-              │           │             │
-              │           ▼             │
-              │  Controlador de Memória │
-              │  de Vídeo (Framebuffer) │
-              └─────────┬───────────────┘
-                        │
-        ┌───────────────┴───────────────┐
-        │                               │
-  SPI Master                        Framebuffer
-(Flash externa)                  (Memória de vídeo)
-        │                               │
-        ▼                               ▼
-┌─────────────────┐             ┌─────────────────┐
-│ Memória Flash   │             │ Display LCD/TFT │
-│ (imagens, fontes│             │                 │
-│  caracteres)    │             │                 │
-└─────────────────┘             └─────────────────┘
+                     ┌───────────────────────┐
+                     │         MCU           │
+                     │  (SPI / I²C / 8080)   │
+                     └──────────┬────────────┘
+                                │  (SPI Slave / Host IF)
+                                ▼
+                ┌─────────────────────────────────────────┐
+                │                 RA8889                  │
+                │                                         │
+                │          ┌───────────────────┐          │
+                │          │   Register File   │          │
+                │          └─────────┬─────────┘          │
+                │                    │                    │
+                │             ┌──────▼──────┐             │
+                │             │ VRAM BUS /  │             │
+                │             │ Arbiter     │             │
+                │             └──────┬──────┘             │
+                │                    │                    │
+        ┌───────└────────────────────┼────────────────────┘────┐
+        │             │              │             │           │
+        ▼             ▼              ▼             ▼           ▼
+   ┌─────────┐   ┌─────────┐    ┌─────────┐    ┌────────┐  ┌─────────────┐
+   │ LCD I/F │   │  BTE    │    │BTE FIFO │    │ SPI-M  │  │Framebuffer/ │
+   │(saída)  │   │ Engine  │    └─────────┘    │ (int.) │  │VRAM interna │
+   └─────────┘   └─────────┘                   │ FIFO   │  └─────────────┘
+                                               └────────┘
+                                                   │
+                                                   ▼
+                                           ┌────────────────┐
+                                           │ Flash externa  │
+                                           │ (fontes/img)   │
+                                           └────────────────┘
 ```
 
 ### 🔎 Explicação do fluxo
 
-- MCU → RA8889 (SPI Slave): a MCU envia comandos para o RA8889.
-- RA8889 → Flash externa (SPI Master): o RA8889 busca dados gráficos (imagens, fontes) usando sua interface SPI Master. Esses dados passam pela FIFO e são processados pelo BTE.
-- RA8889 → Framebuffer → Display: o controlador de memória de vídeo do RA8889 alimenta diretamente o display LCD/TFT com os pixels armazenados no framebuffer.
-- FIFO: funciona como um buffer temporário para dados vindos da Flash, não para o refresh contínuo do display.
+▶ MCU → RA8889 (Host Interface / SPI Slave / 8080/6800)
+- O microcontrolador envia comandos e dados diretamente para os registradores do RA8889.
+- Nenhuma FIFO é usada neste caminho.
+- O host escreve na VRAM através do arbiter, mas sempre de forma direta.
 
-Assim pode-se ver claramente que a FIFO está ligada ao caminho SPI Master + BTE, enquanto o framebuffer é acessado diretamente pelo controlador de vídeo para atualizar a tela.
+▶ RA8889 → Flash externa (via SPI Master interno)
+- Quando o RA8889 precisa ler imagens, ícones, tiles, fontes, etc., na Flash externa, ele usa o SPI Master interno.
+- Os dados lidos entram primeiro na FIFO do SPI-Master.
+- Depois disso, são consumidos pela lógica interna (como o BTE) ou enviados para VRAM.
+
+▶ BTE / BitBLT Engine
+- O BTE usa sua própria FIFO interna, que é independente da FIFO do SPI-Master.
+- O BTE realiza operações como:
+  - cópia de blocos (BitBLT),
+  - preenchimento,
+  - ROP,
+  - manipulações gráficas internas.
+- A FIFO do BTE garante alto throughput, independentemente da velocidade de acesso à VRAM.
+
+▶ Framebuffer → LCD
+- O framebuffer (VRAM interna do RA8889) é lido continuamente por um controlador de vídeo dedicado, que gera o sinal do painel LCD/TFT.
+- Nenhuma FIFO participa desse processo.
+- É um percurso direto VRAM → LCD.
+
+▶ Função real da FIFO
+A FIFO (na verdade, duas FIFOs internas separadas) tem uso restrito:
+✔ **FIFO do SPI-Master**
+- Buffer para leituras da Flash externa.
+✔ **FIFO do BTE**
+- Buffer para operações gráficas internas.
+❌ **Não usada para:**
+- Refresh da tela
+- Comunicação com o MCU
+- Escrita direta de pixels vindos do MCU
+- Leitura contínua da VRAM para o LCD
+
+A FIFO não participa de nada relacionado ao framebuffer ou ao fluxo MCU → VRAM → LCD. Ela existe somente para operações internas (BTE) e para dados vindos da Flash externa via SPI-Master.
 
 ## 1. FIFO de Escrita (Host Memory Write FIFO)
 
@@ -92,11 +140,21 @@ bit 6 - Host Memory Write FIFO Empty
 
 Quando o bit “Empty” está em 1, significa que o FIFO foi totalmente processado e a controladora já gravou todos os dados na SDRAM. Nesse momento, o host pode alterar registradores (como endereços de janela ou comandos gráficos) sem risco de perder dados pendentes.
 
-O datasheet observa:
+O datasheet afirma:
 
 > *When Memory Write FIFO is empty, MPU may write 8bpp data 64 pixels, or 16bpp data 32 pixels, 24bpp data 16 pixels directly.*
 
-Isso mostra que o FIFO é **bastante pequeno**, com capacidade de cerca de **64 bytes** (no modo 8 bits), **64 pixels em 8bpp**, ou **32 pixels em 16bpp** — o que equivale a **64 bytes de buffer efetivo**. Em outras palavras, o host não pode simplesmente enviar dados indefinidamente. É necessário respeitar o estado do **FIFO** — Por isso, é importante **aguardar que ele esteja vazio** antes de trocar de contexto (como mudar o registrador de destino), garantindo que todos os dados foram efetivamente escritos.
+Isso mostra que o FIFO é **muito pequeno**, com capacidade de **64 bytes** de buffer itnerno:
+- 64 pixels em 8 bpp
+- 32 pixels em 16 bpp
+- 16 pixels em 24 bpp
+
+Em outras palavras, o host não pode simplesmente enviar dados indefinidamente. É necessário respeitar o estado do **FIFO** — Por isso, é importante **aguardar que ele esteja vazio** antes de 👍 
+
+- trocar o registrador de destino,
+- iniciar outra operação gráfica,
+- configurar janelas,
+- alterar endereços na SDRAM.
 
 O datasheet reforça isso na observação do registrador `REG[04h] Memory Data Read/Write Port (MRWDP)`:
 
@@ -220,14 +278,17 @@ Esse mecanismo garante que as leituras ocorram no ritmo correto, mesmo que o ace
 
 ## 3. Implicações Práticas
 
-- **Controle de fluxo**: O host deve monitorar os bits “empty” e “full” para evitar sobrecarga ou leitura prematura do FIFO.
-- **Sincronização**: Antes de alterar registradores relacionados à área de escrita ou comandos gráficos, garanta que o FIFO esteja vazio.
-- **Desempenho**: O tamanho reduzido do FIFO limita a taxa de transferência contínua. Por isso, em operações de alta taxa de atualização (por exemplo, com uso no callback flush_cb do LVGL), é importante enviar dados em blocos (chunks) e esperar o FIFO liberar espaço entre cada bloco.
-- **Estabilidade**: Ignorar o estado do FIFO pode causar falhas intermitentes e artefatos gráficos, pois dados podem ser perdidos ou sobrescritos internamente.
+- **Controle de fluxo**: O host só precisa monitorar os bits FULL/EMPTY quando estiver usando a porta de escrita MRWDP via host interface paralela/MPU. No modo SPI Slave, esses bits não se aplicam.
+
+- **Sincronização**: O FIFO deve estar vazio apenas quando o host estiver usando a interface paralela e quiser alterar registradores. Em SPI Slave, o fluxo é contínuo e direto.
+
+- **Desempenho**: O tamanho reduzido do FIFO não impacta transmissões de pixel via SPI Slave, como no flush_cb do LVGL. O desempenho nessas operações depende exclusivamente da taxa de clock do SPI e da capacidade do RA8889 em processar a escrita no registrador MRWDP.
+
+- **Estabilidade**: Os estados do FIFO só afetam operações BTE e acessos via SPI Master (Flash externa). As operações de escrita direta de pixels via SPI Slave não envolvem a FIFO interna.
+
 
 
 ## 4. Uso eficiente do FIFO e impacto no desempenho
-
  
 > **Resumo**: Ao encher o FIFO de escrita até sua capacidade máxima (64 bytes) e enviar dados em blocos contínuos, observamos uma redução do tempo de desenho de **436 ms** para **55 ms** ao atualizar **1/5 da tela de (800 x 480 x 2bbp)** — um ganho de ≈ **7.75×**.
 > Essa otimização demonstra claramente que o desempenho prático do controlador é fortemente limitado pelo tamanho do FIFO e pelo controle de fluxo do host.

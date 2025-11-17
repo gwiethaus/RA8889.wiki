@@ -6,7 +6,7 @@
 
 Quando o RA8889 lê pixels, fontes ou caracteres de uma memória Flash externa via SPI Master os dados entram na FIFO. O motor BTE, por exemplo, consome esses dados da FIFO para realizar operações gráficas (copiar blocos, desenhar caracteres, preencher áreas). Desta forma, garante eficiência e sincronização entre a velocidade do SPI externo e a lógica interna do RA8889.
 
-## 🖥️ Memória de display (ou framebuffer)?
+## 🖥️ Memória de display (ou framebuffer)
 
 O framebuffer (memória de vídeo interna ou externa que guarda os pixels da tela) é acessado diretamente pelo controlador gráfico. Assim, o RA8889 possui controladores dedicados para leitura/escrita dessa memória, que alimentam o painel LCD/TFT. A FIFO não é usada para esse acesso contínuo ao framebuffer e o acesso ao framebuffer é feito por controladores de memória especializados, que garantem o refresh da tela. 
 

@@ -184,7 +184,7 @@ Além disso, o código calcula o número de pixels que “cabem” no suposto FI
 
 Portanto, todo o bloco `SPI_ARDUINO_CORE` representa uma abordagem menos eficiente e baseada em limitações de software, não de hardware.
 
-## 5.1.2. Modo `SPI_ESP32_NATIV`E (ESP-IDF)
+## 5.1.2. Modo `SPI_ESP32_NATIVE` (ESP-IDF)
 
 Quando `SPI_ESP32_NATIVE` é ativado, o driver passa a utilizar:
 

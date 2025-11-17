@@ -105,11 +105,14 @@ A FIFO é utilizada apenas pelos módulos internos que processam dados em rajada
 - É um percurso direto VRAM → LCD.
 
 ▶ Função real da FIFO
-A FIFO (na verdade, duas FIFOs internas separadas) tem uso restrito:
+A FIFO (na verdade, duas FIFOs internas separadas) tem uso restrito:<br>
+
 ✔ **FIFO do SPI-Master**
 - Buffer para leituras da Flash externa.
+
 ✔ **FIFO do BTE**
 - Buffer para operações gráficas internas.
+
 ❌ **Não usada para:**
 - Refresh da tela
 - Comunicação com o MCU

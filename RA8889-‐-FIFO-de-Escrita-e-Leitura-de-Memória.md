@@ -14,11 +14,11 @@ A FIFO é mais voltada para transferências de dados gráficos vindos de fora (v
 
 # Entendendo o FIFO de Escrita e Leitura de Memória
 
-As controladoras gráficas como a **RA8889** possuem pequenos buffers internos chamados FIFOs (First In, First Out), que servem como uma ponte entre o barramento de comunicação do microcontrolador (MPU/SPI) e a memória interna (SDRAM) usada para armazenar a imagem. Esta FIFO é aplicável apenas para SPI Master.
+As controladoras gráficas como a RA8889 possuem pequenos buffers internos chamados FIFOs (First In, First Out). Esses buffers funcionam como uma ponte entre os dados recebidos (via barramento do microcontrolador ou via SPI Master) e os blocos internos da controladora, como o motor gráfico BTE (BitBLT Engine).
 
->> A interface SPI Master permite que o chip converse com memórias externas (como memória Flash que armazema carac teres ou graficos, icones bem como a RAM externa) ou outros periféricos sem precisar de um microcontrolador MCU intermediário. Isso é útil, por exemplo, para carregar imagens, fontes, ícones ou dados gráficos diretamente de uma memória externa.
+A interface SPI Master permite que o chip acesse memórias externas, como Flash que armazena caracteres, gráficos e ícones, sem depender do microcontrolador. Os dados lidos entram na FIFO e são processados pelo BTE para operações gráficas (cópia de blocos, renderização de fontes, etc.).
 
-Esses FIFOs são essenciais para que a transferência de dados entre o host e a controladora ocorra de forma organizada, sem perda de dados, mesmo quando a velocidade de escrita/leitura do microcontrolador não coincide exatamente com o ritmo interno da controladora.
+A FIFO não é usada para o acesso contínuo ao framebuffer (SDRAM) que alimenta o display. Esse acesso é feito por controladores dedicados de memória. A função da FIFO é garantir que transferências de dados gráficos ocorram de forma organizada e sem perdas, mesmo quando há diferença de velocidade entre a origem dos dados (MCU ou Flash externa) e o processamento interno da controladora.
 
 ```text
                 ┌───────────────────────┐
@@ -62,9 +62,9 @@ Assim pode-se ver claramente que a FIFO está ligada ao caminho SPI Master + BTE
 
 ## 1. FIFO de Escrita (Host Memory Write FIFO)
 
-O **FIFO de escrita** é utilizado quando o **host (ESP32, MCU, etc.) envia dados para a controladora**, seja para atualizar pixels, preencher regiões da memória de vídeo (SDRAM) ou enviar comandos gráficos. Esse FIFO funciona como um pequeno **buffer interno de transmissão**, armazenando temporariamente os dados enviados até que a controladora consiga gravá-los na SDRAM.
+O **FIFO de escrita** é utilizado quando o **host (ESP32, MCU, etc.) envia dados para a controladora**, seja para atualizar pixels, preencher regiões da memória de vídeo (SDRAM) ou enviar comandos gráficos (por exemplo que vão definir a BTE). Esse FIFO funciona como um pequeno **buffer interno de transmissão**, armazenando temporariamente os dados enviados até que a controladora consiga gravá-los na SDRAM.
 
-O controle desse FIFO é feito por dois bits importantes no **registrador de status (STSR)**:
+O controle desse FIFO é feito por dois bits no **registrador de status (STSR)**:
 
 <pre>
 <b>Status Register (STSR)</b>

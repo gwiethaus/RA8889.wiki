@@ -92,7 +92,7 @@ O resultado disso é notável através de blocos enormes, como 4096 bytes, são 
 
 | Característica                   | Arduino Core (SPI.h)            | ESP-IDF (SPI + DMA)                         | 
 |:---------------------------------|:--------------------------------|:--------------------------------------------|
-| Modelo de envio	               | Síncrono, byte a byte           | Assíncrono, buffer inteiro em DMA           |
+| Modelo de envio	           | Síncrono, byte a byte           | Assíncrono, buffer inteiro em DMA           |
 | Overhead                         | muito alto                      | mínimo                                      |
 | Velocidade típica                | 4–20 MHz                        | 40–80 MHz (dependendo do cabo/ruído)        |
 | Necessidade de “chunks”          | sim (por limitação do software) | não                                         |
@@ -222,7 +222,7 @@ Quando `SPI_ESP32_NATIVE` é ativado, o driver passa a utilizar:
 Nesse modo, o envio torna-se extremamente simples e eficiente:
 
 ```c++
-_bus->WriteBytes(ptr, len);
+  _bus->WriteBytes(ptr, len);
 ```
 
 Isso ocorre porque:

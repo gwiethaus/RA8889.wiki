@@ -1,4 +1,4 @@
-#FIFO (First In, First Out) 
+# FIFO (First In, First Out) 
 
 É um buffer interno que serve para armazenar dados temporariamente em ordem de chegada. Nos controladores gráficos da série RA887x/RA8889, essa FIFO é usada para intermediar transferências de dados entre o barramento SPI Master e os blocos internos do chip (como o motor BTE – BitBLT Engine). A ideia é evitar que o fluxo de dados contínuo seja interrompido ou que o chip fique esperando byte a byte: a FIFO absorve as rajadas de dados e entrega de forma contínua ao motor gráfico.
 

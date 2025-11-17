@@ -104,7 +104,134 @@ O resultado disso é notável através de blocos enormes, como 4096 bytes, são 
 
 A observação prática confirma a teoria com ESP-IDF, a função de envio de pixels torna-se trivial, porque toda complexidade é absorvida pelo hardware do ESP32.
 
-## 5.Conclusão
+5. Exemplo Prático
+
+A seguir apresenta-se uma implementação prática extraída diretamente da camada de driver do RA8889. Ela demonstra como a mesma operação — o envio massivo de pixels — é tratada de maneira completamente distinta pelo Arduino Core e pelo ESP-IDF, evidenciando a superioridade arquitetural da abordagem nativa do ESP32 com DMA. Este exemplo reforça, em código, tudo o que foi discutido teoricamente nos itens anteriores.
+
+O código a seguir está integrado na biblioteca do driver para transferir muitos pixels de uma única vez fia SPI/I2C/Paralelo 6800 ou 8080.
+
+```c++
+void RA8889::WritePixels(const void* color_buffer,
+                               uint32_t num_pixels,
+                               bool auto_increment   // true = avança cursor, false = mantém posição (cursosr interno do display)
+                              ) 
+{
+#if defined(SPI_ARDUINO_CORE)
+  if(!auto_increment) GotoPixel_XY(0, 0);                      // Posição inicial
+
+  // Determina quantos pixels cabem em um FIFO do RA8889
+  uint8_t bytesPerPixel = _bpp/8;                              //bytes por pxiel baseado no bits per pixel (8/16/24)
+  uint8_t size_pixel = bytesPerPixel == 3 ? 4 : bytesPerPixel; //Se for 24 bpp (3 bytes/pixel), precisa arredondar para 4 para manter alinhamento SPI/DMA.
+
+  uint32_t pixelsPerChunk = RA8889_FIFO_SIZE / size_pixel;     //numero de pixels que cabem no FIFO
+  uint32_t bytesPerChunk = pixelsPerChunk * bytesPerPixel;    //quantos bytes por chunck ira ocupar
+
+  uint32_t pixelsSent = 0;
+  const uint8_t* ptr = static_cast<const uint8_t*>(color_buffer); 
+
+  uint32_t pixelsRemaining = 0;
+  uint32_t thisChunk = 0;
+  uint32_t bytesThisChunk = 0;
+  uint16_t i = 1;
+
+  _bus->CmdWrite(REG_MRWDP);                                   // Memory Data Read/Write Port
+
+  while (pixelsSent < num_pixels) {
+    // Calcula quantos pixels ainda restam
+    pixelsRemaining = num_pixels - pixelsSent;                 //pixel restantes depois que enviou algo
+    thisChunk = (pixelsRemaining < pixelsPerChunk) ? pixelsRemaining : pixelsPerChunk;
+    bytesThisChunk = thisChunk * bytesPerPixel;
+    
+    // Envia bloco de pixels via SPI (rápido)
+    _bus->LockBus();
+    _bus->WriteBytes(ptr, bytesThisChunk);
+    _bus->UnlockBus();
+    ptr += bytesThisChunk;
+    pixelsSent += thisChunk;
+
+   }
+
+#elif defined(SPI_ESP32_NATIVE)
+  if(!auto_increment) GotoPixel_XY(0, 0);                      //Posição inicial
+  uint32_t len = num_pixels * (_bpp/8);                        //Tamanho do framebuffer
+  const uint8_t* ptr = static_cast<const uint8_t*>(color_buffer); 
+  _bus->CmdWrite(REG_MRWDP);                                   // Memory Data Read/Write Port
+  _bus->LockBus();                                             //Baixa CS
+  _bus->WriteBytes(ptr, len);                                  //Envia bloco de pixels via SPI (rápido)
+  _bus->UnlockBus();                                           //Sobe CS
+  
+#endif
+}
+```
+
+## 5.1. Interpretação do Código e Relação com a Arquitetura
+
+## 5.1.1. Modo `SPI_ARDUINO_CORE`
+
+Quando a macro `SPI_ARDUINO_CORE` está ativa, a biblioteca utiliza a implementação tradicional do `Arduino SPI.h`.
+
+Nesta modalidade:
+- não há DMA;
+- não há pipeline interno;
+- a transferência é síncrona e dependente da CPU;
+- é necessário dividir a escrita em “chunks” artificiais;
+- o chunk não é para atender o RA8889, mas sim para atender:
+  - limitações internas do driver Arduino,
+  - latência por byte,
+  - risco de bloqueio do buffer de transmissão.
+
+Além disso, o código calcula o número de pixels que “cabem” no suposto FIFO, apesar do RA8889 não utilizar FIFO para MRWDP. Esse cálculo existe apenas como **workaround histórico** para o funcionamento da camada SPI do Arduino.
+
+Portanto, todo o bloco `SPI_ARDUINO_CORE` representa uma abordagem menos eficiente e baseada em limitações de software, não de hardware.
+
+## 5.1.2. Modo `SPI_ESP32_NATIV`E (ESP-IDF)
+
+Quando `SPI_ESP32_NATIVE` é ativado, o driver passa a utilizar:
+
+- SPI nativo do ESP-IDF,
+- DMA de alta velocidade,
+- controle automático do fluxo,
+- CS mantido ativo por toda a transação automaticamente de controle por hardware ou manual de controle por software,
+- transferência contínua de até 4096 bytes por operação (limite do DMA buffer),
+- pipeline interno pré-balanceado.
+
+Nesse modo, o envio torna-se extremamente simples e eficiente:
+
+```c++
+_bus->WriteBytes(ptr, len);
+```
+
+Isso ocorre porque:
+
+- o buffer DMA do ESP32 possui tamanho máximo de 4096 bytes;
+- o driver automaticamente divide internamente buffers maiores;
+- o alinhamento é ajustado automaticamente:
+  - 4 bytes quando o framebuffer está na RAM interna,
+  - 1 byte quando está na PSRAM,
+  - e isso não exige ajustes manuais do programador.
+
+O driver detecta automaticamente se o ponteiro aponta para RAM ou PSRAM e ajusta o alinhamento interno do DMA, preservando performance e integridade. Esse mecanismo permite transferências de 4096 bytes a 40 MHz sem qualquer artefato, sem fragmentação manual e sem risco de saturação — confirmando que o RA8889 não precisa e não usa FIFO para fluxos MRWDP.
+
+## 5.2. Significado Prático para Bibliotecas Gráficas (ex.: LVGL)
+
+O fluxo via ESP-IDF é ideal para LVGL, pois:
+- o flush_cb pode enviar o framebuffer inteiro de uma vez;
+- não há necessidade de laços complexos de “chunks”;
+- o desempenho é determinístico (latência mínima e constante);
+- a CPU fica livre para processar tarefas de GUI enquanto DMA transmite pixels.
+
+Essa capacidade é uma das razões pelas quais o ESP-IDF é, tecnicamente, a única escolha correta para aplicações gráficas avançadas no ESP32, especialmente quando se deseja suavidade, estabilidade e taxas de atualização mais altas.
+
+5.3. Conclusão Integrada
+
+Este exemplo evidencia, de maneira concreta, o que foi discutido anteriormente que a limitação no RA8889 é superada quando o tamanho dos blocos de pixels enviados via MRWDP é otimizado pela transferência de DMA, sendo que a única limitação existente é imposta pelo mecanismo de transmissão adotado pela plataforma.
+
+- No Arduino Core, as limitações são de software → chunks obrigatórios.
+- No ESP-IDF, as transferências são contínuas, via DMA → chunks desnecessários.
+
+O uso do DMA e do driver SPI nativo no ESP32 não apenas simplifica o código, mas também maximiza o desempenho, justificando o envio estável de blocos de 4096 bytes (e múltiplos) a altas velocidades sem qualquer perda ou risco de overflow.
+
+## 6.Conclusão
 
 A utilização do driver SPI nativo do ESP-IDF, aliado ao DMA, elimina completamente as limitações impostas pela camada síncrona do Arduino Core. No contexto do RA8889, essa diferença é especialmente relevante, pois o caminho de escrita direta via MRWDP não depende da FIFO interna usada pelo BTE ou pelo SPI Master interno. Assim, operações de alto volume, como renderização feita pelo LVGL, tornam-se extremamente rápidas e estáveis, permitindo que dados de exibição fluam em velocidades sustentadas na ordem de dezenas de megabytes por segundo.
 

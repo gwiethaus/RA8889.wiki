@@ -2,7 +2,7 @@
 
 O RA8889 não fornece exatamente uma funcionalidade direta de imprimir pixel na tela como ocorre com registradores dedicados para desenhar circulos, elipses, quadrados, retângulos e triângulos, bastando apenas escrever em registradores específicos para esta finalidade. É possível desenhar pixel a pixel usando um *registrador 0x04, Memory Data Read/Write Port (MRWDP)** interno do chip, manipulando o endereço da memória de vídeo (GRAM) diretamente.
 
-### 1️⃣ Entendendo a memória do RA8889
+### 1️⃣ Entendendo a memória Gráfica GRAM/DSRAM do RA8889
 
 O RA8889 tem GRAM (Graphics RAM) que é uma matriz de pixels. Para escrever pixel a pixel:
 - Definir a profundidade de cores que será usado (color depth)

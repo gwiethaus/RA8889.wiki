@@ -1,20 +1,8 @@
-$\color{Green}{\textsf{Normal, colored text}}$ \
-$\color{Blue}{\textbf{Normal, Bold and colored text}}$ \
-$\color{Purple}\large{\textsf{Large, colored text}}$ \
-$\color{Yellow}\large{\textbf{Large, Bold and colored text}}$ \
-$\color{Red}\Huge{\textsf{Huge, colored text}}$ \
-$\color{Orange}\Huge{\textbf{Huge, Bold and colored text}}$ \
-$${\color{red}Welcome \space \color{lightblue}To \space \color{orange}Stackoverflow}$$
+# Meus Emoticon
 
-- ![#f03c15](https://placehold.co/15x15/f03c15/f03c15.png) `#f03c15`
-- ![#c5f015](https://placehold.co/15x15/c5f015/c5f015.png) `#c5f015`
-- ![#1589F0](https://placehold.co/15x15/1589F0/1589F0.png) `#1589F0`
-
-link para nova pagina: [Look, ma! Red!](red)
-
-<strong>My Bold Text.</strong>
-
-
+1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 🅰️ 🅱️ 🔄 ➡️ 🔁 
+✅ 🟩 ⚠️ 💡 ⚙️ 🧩 📍 👉 👈 👇 👌 👍 👏 💪 👊 💬 📊 ⏰ 🔴 🟢 🟡 ⚫ 🔵 🔧 📘 🧱 🧮 📌 🧠 🚨 💯
+🔹 ⚡ ✔️ ❌ 🔍 😄 😎 😊 💯 🚫 🚀 🧭 🔒 📈 👀 🎯 🏆 🔥 ⏱️ 💾 🐯 🎛️ 📁 📲 🎯 🧰 👨‍💻 📄 📝 🔘 📜 🪶 
 
 🔴🟠🟡🟢🔵🟣🟤⚫⚪🔘🛑⭕
 
@@ -32,6 +20,23 @@ link para nova pagina: [Look, ma! Red!](red)
 
 ***
 
+# Meus Códigos
+
+$\color{Green}{\textsf{Normal, colored text}}$ \
+$\color{Blue}{\textbf{Normal, Bold and colored text}}$ \
+$\color{Purple}\large{\textsf{Large, colored text}}$ \
+$\color{Yellow}\large{\textbf{Large, Bold and colored text}}$ \
+$\color{Red}\Huge{\textsf{Huge, colored text}}$ \
+$\color{Orange}\Huge{\textbf{Huge, Bold and colored text}}$ \
+$${\color{red}Welcome \space \color{lightblue}To \space \color{orange}Stackoverflow}$$
+
+- ![#f03c15](https://placehold.co/15x15/f03c15/f03c15.png) `#f03c15`
+- ![#c5f015](https://placehold.co/15x15/c5f015/c5f015.png) `#c5f015`
+- ![#1589F0](https://placehold.co/15x15/1589F0/1589F0.png) `#1589F0`
+
+link para nova pagina: [Look, ma! Red!](red)
+
+<strong>My Bold Text.</strong>
 
 > [!NOTE]
 > Highlights information that users should take into account, even when skimming.

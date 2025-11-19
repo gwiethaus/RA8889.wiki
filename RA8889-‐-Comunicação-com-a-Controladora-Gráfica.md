@@ -83,7 +83,7 @@ Além disso, é o sinal **CS (Chip Select)** é responsável por delimitar o in�
   <em><b>Figura</b> – Timming de leitura do registrador de Status pelo barramento **SPI 3 wire** do RA8889</em>
 </p>
 
-Observe que na figura acima, os primeiros dois bits de prefixo A0 e WR# é o valor de (``#define SPI_STATUSREAD 0x40``) euq edepois o proximo byte que o RA8889 envia ao MCU é o estado do **registrador STRS**. Perceba que entre o byte de prefixo e os dados enviados pela RA8889 estão entre as linhas **XnSCS** que representa o **CS (Chip Select)** que indica o inicio e fim da estrutura de transmissão.
+Observe na figura acima, os dois bits [7-6] de prefixo A0 e WR# é o valor de (``#define SPI_STATUSREAD 0x40``) é o que realmente importa e será considerado pela controladora. Após isso o próximo byte que o RA8889 envia ao MCU é o estado do **registrador STRS**. Perceba que entre o byte de prefixo e os dados enviados pela RA8889 estão entre as linhas **XnSCS** que representa o **CS (Chip Select)** indicando o inicio e fim da estrutura de transmissão. Este mesmo modelo de estrutura ocorre tanto para a leitura como para escrita da controladora gráfica.
 
 ## Mapeamento de Marcadores de Controle (SPI Prefix Byte)
 
@@ -93,7 +93,7 @@ Observe que na figura acima, os primeiros dois bits de prefixo A0 e WR# é o val
 |RA8876 / RA8877 / RA8889  | 0x00                 | 0x80                 | 0xC0                 | 0x40                 |
 
 > Observe que o RA8875 utiliza um esquema de prefixos distinto do RA8876/77/8889.
-> Por isso bibliotecas não são 100% compatíveis entre essas famílias.
+> As bibliotecas não são 100% compatíveis entre essas famílias.
 
 ### Prefixos
 

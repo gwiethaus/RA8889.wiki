@@ -191,9 +191,61 @@ Assim, a controladora interpreta todo o bloco como:
 
 Os controladores gráficos das famílias RA8875, RA8876, RA8877 e RA8889 utilizam um bloco SPI bastante sensível aos tempos de ativação e desativação do sinal CS (Chip Select). Embora esses tempos sejam extremamente curtos — tipicamente na ordem de 10 a 20 nanosegundos para tCSS (setup após CS ir para LOW) e tCSH (hold time antes de CS voltar para HIGH), e cerca de 30 a 50 nanosegundos para tDIS (deselect time) — o respeito a essas margens é obrigatório para garantir comunicação estável com o controlador. Observe na figura abaixo o timming do CS e a tabela que mostra os tempos para o RA8889.
 
-(Colocar tabela e figura do CS na escrita
+(figura do CS na escrita)
 
+<table>
+  <tr>
+    <th rowspan="2">Símbolo</th>
+    <th rowspan="2">Parâmetro</th>
+    <th colspan="2">Classificação (ns)</th>
+  </tr>
+  <tr>
+    <th>Min.</th>
+    <th>Max.</th>
+  </tr>
 
+  <tr>
+    <td>t2</td>
+    <td>Cycle time</td>
+    <td>20</td>
+    <td>10000</td>
+  </tr>
+
+  <tr>
+    <td>t1</td>
+    <td>CS setup time to rising edge of SCL</td>
+    <td>1/2t2</td>
+    <td>--</td>
+  </tr>
+
+  <tr>
+    <td>t3</td>
+    <td>CS hold time from rising edge of SCL</td>
+    <td>1/2t2</td>
+    <td>--</td>
+  </tr>
+
+  <tr>
+    <td>t4</td>
+    <td>Data setup time to rising edge of SCL</td>
+    <td>5</td>
+    <td>--</td>
+  </tr>
+
+  <tr>
+    <td>t5</td>
+    <td>Data hold time from rising edge of SCL</td>
+    <td>5</td>
+    <td>--</td>
+  </tr>
+
+  <tr>
+    <td>t6</td>
+    <td>Data output valid from falling edge of SCL</td>
+    <td>5</td>
+    <td>20</td>
+  </tr>
+</table>
 
 
 

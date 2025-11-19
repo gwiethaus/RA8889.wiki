@@ -338,3 +338,6 @@ A **abordagem híbrida** é fundamental para garantir a estabilidade e a portabi
 
 Essa flexibilidade permite que a camada de abstração do driver funcione corretamente tanto em ambientes Arduino quanto no ESP-IDF. Ela confere ao desenvolvedor controle total sobre o fluxo de dados e a capacidade de ajustar o comportamento conforme a necessidade da aplicação, sem comprometer a estabilidade durante comunicações SPI de alta velocidade com os controladores gráficos RAiO.
 
+# Conclusão
+
+Entender o esquema de prefixo + CS é essencial para comunicação correta e eficiente com as controladoras RA887x/RA8889. A diferenciação clara entre comando e dado garante que a controladora interprete corretamente cada etapa da configuração e da escrita gráfica, enquanto o uso de LockBus/UnlockBus evita overhead e maximiza o desempenho em operações de alto volume, como atualizações de framebuffer.

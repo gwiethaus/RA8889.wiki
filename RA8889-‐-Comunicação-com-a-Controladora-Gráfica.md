@@ -194,7 +194,7 @@ Os controladores gráficos das famílias RA8875, RA8876, RA8877 e RA8889 utiliza
 A partir desse valor fundamental, o datasheet define tempos mínimos para garantir a integridade da comunicação. Os tempos mais relevantes para o controle de CS são t1, o CS setup time até a borda de subida do clock, e t3, o CS hold time após essa mesma borda. Ambos são definidos como ≥ ½·t2, o que significa que, após colocar o CS em nível LOW, deve-se aguardar pelo menos metade do período do clock antes de enviar o primeiro pulso SPI, e o CS deve permanecer em LOW por pelo menos metade do ciclo após o último pulso válido. Em velocidades elevadas, isso corresponde a um atraso mínimo entre 10 e 25 nanosegundos, extremamente curto, porém necessário para que a interface SPI interna do controlador RAiO identifique corretamente o início e o fim da transação.
 
 <p align="center">
-  <img width="632" height="398" src="https://github.com/user-attachments/assets/f167203d-eb50-472a-9e59-b61d315c2527"">
+  <img width="537" height="602" src="https://github.com/user-attachments/assets/f167203d-eb50-472a-9e59-b61d315c2527"">
   <br>
   <em><b>Figura</b> – Timming e Forma de onda de Interface SPI pelo barramento **SPI 4-wire** do RA8889</em>
 </p><br>

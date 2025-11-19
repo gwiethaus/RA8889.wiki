@@ -64,7 +64,7 @@ t.dummy_bits = 8;   // ← ativa 1 byte dummy
 ...
 ```
 
-Resumo:
+**Resumo:**<br>
 🟢 Sem flag o bit/bytes dummy permitido, configura parâmetro '.dummy_bits' na transação<br>
 🔴 Com flag `SPI_DEVICE_NO_DUMMY`, dummy nunca é usado<br>
 

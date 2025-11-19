@@ -191,7 +191,17 @@ Assim, a controladora interpreta todo o bloco como:
 
 Os controladores gráficos das famílias RA8875, RA8876, RA8877 e RA8889 utilizam uma interface SPI com requisitos de temporização definidos diretamente em função do ciclo de clock SPI. Em vez de especificar tempos absolutos fixos para ativação e desativação de CS, o datasheet define tempos relativos a t2, que é o **SPI cycle time**. O valor de **t2** pode variar de **20 ns até 10.000 ns**, dependendo da frequência de operação do SPI (20 ns corresponde a **50 MHz**, enquanto 10.000 ns corresponde a **100 kHz**).
 
-A partir desse valor fundamental, o datasheet define tempos mínimos para garantir a integridade da comunicação. Os tempos mais relevantes para o controle de CS são t1, o CS setup time até a borda de subida do clock, e t3, o CS hold time após essa mesma borda. Ambos são definidos como ≥ ½·t2, o que significa que, após colocar o CS em nível LOW, deve-se aguardar pelo menos metade do período do clock antes de enviar o primeiro pulso SPI, e o CS deve permanecer em LOW por pelo menos metade do ciclo após o último pulso válido. Em velocidades elevadas, isso corresponde a um atraso mínimo entre 10 e 25 nanosegundos, extremamente curto, porém necessário para que a interface SPI interna do controlador RAiO identifique corretamente o início e o fim da transação.
+A partir de t2, o datasheet define os tempos mínimos necessários para ativação e desativação da linha CS, essenciais para garantir que o controlador RAiO identifique corretamente o início e o fim de cada transação SPI. Os parâmetros mais importantes são:
+
+**t1 — CS setup time antes da borda de subida do SCL (clock SPI)**
+- Deve ser ≥ ½·t2
+- Isso significa que após colocar o CS em nível LOW, é necessário aguardar pelo menos metade do período do clock antes do primeiro pulso ativo.
+
+**t3 — CS hold time após a borda de subida do SCL**
+- Também definido como ≥ ½·t2
+- Representa o tempo mínimo que o CS deve permanecer em nível LOW após o último pulso válido do clock SPI.
+
+Em frequências comuns (20–40 MHz), esse valor fica entre **10 e 25 ns**. Apesar de muito pequeno, ele é obrigatório — o RA887x/RA8889 exige que a linha CS esteja estável por esse intervalo antes e depois de uma transação.
 
 <p align="center">
   <img width="537" height="602" src="https://github.com/user-attachments/assets/f167203d-eb50-472a-9e59-b61d315c2527"">
@@ -254,15 +264,22 @@ A partir desse valor fundamental, o datasheet define tempos mínimos para garant
   </tr>
 </table><br>
 
-Dentro desse contexto, os parâmetros que envolvem o CS são expressos como frações de t2:
+Esses tempos adicionais (t4, t5, t6) garantem a estabilidade dos dados durante gravações e leituras, complementando o timing do CS.
 
-**t1 — CS setup time antes da borda de subida do SCL (clock SPI)**
-- Deve ser ≥ ½·t2
-- Isso significa que após colocar o CS em nível LOW, é necessário aguardar pelo menos metade do período do clock antes do primeiro pulso ativo.
+### Ausência de “CS Deselect Time”
 
-**t3 — CS hold time após a borda de subida do SCL**
-- Também definido como ≥ ½·t2
-- Representa o tempo mínimo que o CS deve permanecer em nível LOW após o último pulso válido do clock SPI.
+Diferentemente de alguns controladores, o RA887x/RA8889 não define um tempo explícito para o CS permanecer HIGH após a transação. O t3 já garante o tempo mínimo entre o último clock e a desativação da linha, e a latência natural entre operações é mais que suficiente para atender essa exigência.
+
+### Controle Automático de CS no ESP-IDF
+
+Quando o dispositivo SPI é registrado através de `spi_bus_add_device()`, o **hardware do ESP32 controla CS automaticamente**. Durante uma transação:
+
+1. O periférico SPI prepara buffers, DMA e registradores.
+2. Só depois baixa o CS.
+3. Inicia a transmissão.
+4. Sobe o CS ao final.
+
+Esse pipeline interno cria uma latência natural (tipicamente dezenas de ns), muito superior aos requisitos de 1/(2·t2).
 
 Esses dois tempos (t1 e t3) são equivalentes ao que normalmente se chamaria de **setup e hold do CS**, mas aqui dependem diretamente da frequência do SPI. Em frequências comuns de operação (por exemplo, 20–40 MHz), ½·t2 resulta em tempos extremamente curtos — tipicamente entre **10 e 25 ns**. Esse valor é trivialmente atendido pelo ESP32 tanto no Arduino Core quanto no ESP-IDF, mas somente quando o controle de CS é automático. Já no modo manual, o firmware deve garantir uma pequena defasagem entre alterar o CS e iniciar a comunicação.
 

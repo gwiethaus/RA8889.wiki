@@ -1,3 +1,73 @@
+# Bytes/Bits Dummy
+
+Nos controladores RA8876 / RA8877 / RA8889, não possui o uso de dummy bits/bytes quando realiza comunicação entre a MCU e a Controladora. E isso não é por acaso: esses controladores foram projetados para serem write-only e leitura direta sem pipeline interno que exija “tempo extra” para processamento de comandos e dados. Diferentemente como ocorre em controladoras de displays como ILI9341 / ILI9488 / ILI9486 / ST7789 que podem exigir dummy de 8 bits ou de 2 bits ((modos 18 bits, 16 bits etc) de leituras. Apesar do display baseado em RA887x/RA8889 não requerer estes bits/bytes, é importante logo a seguir entender o que vem a ser isso com mais detalhes.
+
+## O que é o “dummy byte” (ou dummy bits) na SPI?
+
+O dummy é um período de clock onde o mestre SPI continua gerando pulsos, mas sem transmitir dados úteis, mantendo seu nível lógico baixo, ou seja:
+
+1. O mestre manda clocks
+2. os bits enviados são ignorados
+3. o escravo só começa a responder depois desse atraso.
+
+É considerado, desta forma, um “tempo vazio” para dar tempo ao dispositivo processar um comando ou preparar dados de leitura.
+
+Para displays que utilizam estes bits dummy podem gerar várias consequências é os dados a ser retornados, cujos os bits vem deslocados, resultando em bytes incorretos. Quando se desabilita ou não utiliza estes bits dummy em que a controladora exige, alguns problemas típicos podem ser encontrados como:
+
+- Leitura de pixel volta 0xFF 0xFF ou valores aleatórios
+- Leitura de ID do display retorna 0x00 ou 0xFF
+- Algumas funções de verificação de estado podem falhar
+- Pode falhar leitura do “TEAR EFFECT” (linha de sincronismo)
+
+## Por que isso existe?
+
+Muitos chips SPI — principalmente memórias flash, sensores e displays com controladores complexos — exigem um pequeno tempo entre enviar um comando e assim o dispositivo começar a responder. Esse tempo é usado internamente pelo chip para:
+
+- Preparar buffers
+- Fazer prefetch de memória
+- Posicionar ponteiros
+- Preparar dados para leitura
+- Sincronizar pipelines internos
+
+Desta forma, o DUMMY serve para gerar atrasos na controladora sem a necessidade de atrasos controlados por software.
+
+Na interface SPI entre o ESP32 e a controladora de display que **não usam bits/byte dummy**, pode-se verificar que a configuração SPI possui um flag `SPI_DEVICE_NO_DUMMY`, como mostra no exemplo abaixo.
+
+```c++
+  spi_device_interface_config_t devcfg = {
+      .command_bits = 0,
+      .address_bits = 0,
+      .dummy_bits = 0,
+      .mode = 0, //SPI mode 0
+      .duty_cycle_pos = 0,
+      .cs_ena_pretrans = 0,
+      .cs_ena_posttrans = 0,
+      .clock_speed_hz = s.tft_spi_freq * 100000,
+      .input_delay_ns = 0,
+      .spics_io_num = (gpio_num_t)s.pin_tft_cs,
+      .flags = SPI_DEVICE_NO_DUMMY,
+      .queue_size = 6,
+      .pre_cb = lcd_spi_pre_transfer_callback,
+      .post_cb = lcd_spi_post_transfer_callback};
+  ...
+  ...
+  ESP_ERROR_CHECK(spi_bus_add_device((_cfg.spi_host == VSPI) ? VSPI_HOST : HSPI_HOST, &devcfg, &_spi_handle));
+```
+
+Para o caso de utilizar bits/bytes dummy, não existe flag para isso, no entanto, é possível realizar a cada envio de comando ou dados o envio de determinados números de bits dummy, bastando configurar o parâmetro de transação '.dummy_bits', como no exemplo abaixo.
+
+```c++
+...
+spi_transaction_t t = {};
+t.length = 8 * data_len;
+t.dummy_bits = 8;   // ← ativa 1 byte dummy
+...
+```
+
+Resumo:
+🟢 Sem flag o bit/bytes dummy permitido, configura parâmetro '.dummy_bits' na transação
+🔴 Com flag `SPI_DEVICE_NO_DUMMY`, dummy nunca é usado
+
 # Comunicação SPI com a Controladoras Gráfica
 
 Quando utilizamos a interface SPI para comunicação com controladoras gráficas da família RA887x / RA8889, é importante compreender que cada transferência precisa indicar explicitamente se o que será enviado é um **comando** ou um **dado**. Isso ocorre porque o barramento SPI é serial e genérico, e, ao contrário de interfaces paralelas (que possuem o pino RS/DI para distinguir comando de dado), o SPI não possui pino/linha dedicada para diferenciar comando e dado. Portanto, a seleção entre **comando** e **dado** é feita enviando previamente um **byte de controle** (ou **byte de prefixo**), que funciona como um marcador. Esse marcador informa à controladora como interpretar o próximo byte (ou sequência de bytes).

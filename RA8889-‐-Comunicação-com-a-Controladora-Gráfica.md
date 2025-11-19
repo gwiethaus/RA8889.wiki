@@ -185,23 +185,19 @@ Assim, a controladora interpreta todo o bloco como:
 | WriteBytes           | Usado para operações em massa                      |
 | LockBus/UnlockBus    | Mantém CS baixo, otimiza transmissões longas (DMA) |
 
-## Controle da linha CS (Chip Select) em RA887x/RA8889
+## Controle da Linha CS (Chip Select) em RA887x/RA8889: Requisitos de Timing e Implementação em Microcontroladores
 
-### Considerações de Timing em Arduino Core e ESP-IDF
+### Requisitos de Timing Relativos ao Ciclo de Clock SPI
 
-Os controladores gráficos das famílias RA8875, RA8876, RA8877 e RA8889 utilizam uma interface SPI com requisitos de temporização definidos diretamente em função do ciclo de clock SPI. Em vez de especificar tempos absolutos fixos para ativação e desativação de CS, o datasheet define tempos relativos a t2, que é o **SPI cycle time**. O valor de **t2** pode variar de **20 ns até 10.000 ns**, dependendo da frequência de operação do SPI (20 ns corresponde a **50 MHz**, enquanto 10.000 ns corresponde a **100 kHz**).
+Os controladores gráficos das famílias RA8875, RA8876, RA8877 e RA8889 utilizam uma interface SPI cujos requisitos de temporização são definidos em função do ciclo de clock SPI ($t_2$). O $t_2$, que representa o tempo de um ciclo de clock, pode variar de **20 ns (50 MHz)** até **10.000 ns (100 kHz)**, dependendo da frequência de operação do SPI.
 
-A partir de t2, o datasheet define os tempos mínimos necessários para ativação e desativação da linha CS, essenciais para garantir que o controlador RAiO identifique corretamente o início e o fim de cada transação SPI. Os parâmetros mais importantes são:
+O datasheet não especifica tempos absolutos fixos para a ativação e desativação do CS, mas sim tempos relativos a **$t_2$**. Esses tempos são essenciais para garantir que o controlador RAiO identifique corretamente o início e o fim de cada transação SPI. Os parâmetros críticos são:
 
-**t1 — CS setup time antes da borda de subida do SCL (clock SPI)**
-- Deve ser ≥ ½·t2
-- Isso significa que após colocar o CS em nível LOW, é necessário aguardar pelo menos metade do período do clock antes do primeiro pulso ativo.
+- $t_1$ — CS setup time (tempo de estabilização do CS antes da borda de subida do SCL): Deve ser $\ge \frac{1}{2} \cdot t_2$. Isso significa que, após o CS ser colocado em nível LOW, é obrigatório aguardar pelo menos metade do período do clock antes do primeiro pulso ativo de SCL.
 
-**t3 — CS hold time após a borda de subida do SCL**
-- Também definido como ≥ ½·t2
-- Representa o tempo mínimo que o CS deve permanecer em nível LOW após o último pulso válido do clock SPI.
+- $t_3$ — CS hold time (tempo de retenção do CS após a borda de subida do SCL): Também definido como $\ge \frac{1}{2} \cdot t_2$. Representa o tempo mínimo que o CS deve permanecer em nível LOW após o último pulso válido do clock SPI.
 
-Em frequências comuns (20–40 MHz), esse valor fica entre **10 e 25 ns**. Apesar de muito pequeno, ele é obrigatório — o RA887x/RA8889 exige que a linha CS esteja estável por esse intervalo antes e depois de uma transação.
+Em frequências comuns de operação (por exemplo, 20–40 MHz), o valor de $\frac{1}{2} \cdot t_2$ fica entre 10 e 25 ns. Esse intervalo, embora pequeno, é obrigatório: o RA887x/RA8889 exige que a linha CS esteja estável por esse tempo antes e depois de uma transação para evitar a corrupção de dados ou comandos.
 
 <p align="center">
   <img width="537" height="602" src="https://github.com/user-attachments/assets/f167203d-eb50-472a-9e59-b61d315c2527"">
@@ -264,15 +260,20 @@ Em frequências comuns (20–40 MHz), esse valor fica entre **10 e 25 ns**. Apes
   </tr>
 </table><br>
 
-Esses tempos adicionais (t4, t5, t6) garantem a estabilidade dos dados durante gravações e leituras, complementando o timing do CS.
+### Outros Parâmetros de Timing e Ausência de Deselect Time
 
-### Ausência de “CS Deselect Time”
+A tabela de timing do datasheet complementa as restrições de CS com requisitos de estabilidade dos dados em relação ao clock:
 
-Diferentemente de alguns controladores, o RA887x/RA8889 não define um tempo explícito para o CS permanecer HIGH após a transação. O t3 já garante o tempo mínimo entre o último clock e a desativação da linha, e a latência natural entre operações é mais que suficiente para atender essa exigência.
+- $t_4$ — Data setup time: Tempo mínimo ($\ge 5 \text{ ns}$) para o dado se estabilizar antes da borda de subida do SCL.$t_5$ — Data hold time: Tempo mínimo ($\ge 5 \text{ ns}$) para o dado permanecer estável após a borda de subida do SCL.
 
-### Controle Automático de CS no ESP-IDF
+- $t_6$ — Data output valid: Define o tempo (entre $5 \text{ ns}$ e $20 \text{ ns}$) em que a saída de dados é válida após a borda de descida do SCL durante operações de leitura.
 
-Quando o dispositivo SPI é registrado através de `spi_bus_add_device()`, o **hardware do ESP32 controla CS automaticamente**. Durante uma transação:
+
+
+
+
+
+
 
 1. O periférico SPI prepara buffers, DMA e registradores.
 2. Só depois baixa o CS.

@@ -214,14 +214,14 @@ Os controladores gráficos das famílias RA8875, RA8876, RA8877 e RA8889 utiliza
   <tr>
     <td>t1</td>
     <td>CS setup time to rising edge of SCL</td>
-    <td>1/2t2</td>
+    <td>1/(2*t2)</td>
     <td>--</td>
   </tr>
 
   <tr>
     <td>t3</td>
     <td>CS hold time from rising edge of SCL</td>
-    <td>1/2t2</td>
+    <td>1/(2*t2)</td>
     <td>--</td>
   </tr>
 
@@ -245,39 +245,54 @@ Os controladores gráficos das famílias RA8875, RA8876, RA8877 e RA8889 utiliza
     <td>5</td>
     <td>20</td>
   </tr>
-</table>
-
-
+</table><br>
 
 O detalhe importante é que nem o Arduino Core nem o ESP-IDF garantem automaticamente esses tempos de setup/hold, com exceção de atrasos mínimos inerentes ao próprio hardware. Em outras palavras, ao controlar a linha CS manualmente, o desenvolvedor fica responsável por inserir um pequeno atraso entre alterar o nível do CS e iniciar ou finalizar uma transação SPI. No caso da família RA887x/RA8889, esse atraso pode ser extremamente curto, mas frequentemente maiores que um ciclo de clock do controlador, como foi vista na tabela acima.
 
 No ESP32 a 240 MHz, um NOP corresponde a aproximadamente 4 ns. Assim, de cinco a dez instruções NOP costumam ser suficientes para ultrapassar os tempos exigidos pelo datasheet dos controladores RAiO, fornecendo margens de segurança robustas sem comprometer o desempenho. Esses delays são virtualmente imperceptíveis em termos de tempo absoluto, mas fazem diferença em controladores de vídeo, especialmente nos primeiros ciclos após a ativação do barramento.
 
-Quando o controle de CS é realizado pelo hardware do ESP-IDF, a situação muda. Ao registrar um dispositivo via spi_bus_add_device(), o próprio driver de SPI é responsável por abaixar o CS imediatamente antes da transação e levantá-lo logo após sua conclusão. Não existe garantia explícita de delays internos para acomodar requisitos de setup/hold, porém o próprio encadeamento da transação, a preparação dos buffers DMA e o tempo até o primeiro pulso de clock introduzem naturalmente atrasos muito superiores aos requeridos pelo RA887x. Na prática, no modo automático o tempo entre o CS ir para LOW e o primeiro pulso de clock costuma superar facilmente dezenas ou centenas de nanossegundos. Para os controladores RAiO, isso é mais que suficiente para atender ao datasheet, tornando o modo de CS automático uma solução segura e eficiente — desde que cada transação SPI seja completa (ex.: comando+parâmetros enviados em um único envio).
+Quando o controle de CS é realizado pelo hardware do ESP-IDF, a situação muda. Ao registrar um dispositivo via `spi_bus_add_device()`, o próprio driver de SPI é responsável por abaixar o CS imediatamente antes da transação e levantá-lo logo após sua conclusão. Não existe garantia explícita de delays internos para acomodar requisitos de setup/hold, porém o próprio encadeamento da transação, a preparação dos buffers DMA e o tempo até o primeiro pulso de clock *introduzem naturalmente atrasos* muito superiores aos requeridos pelo RA887x. Na prática, no modo automático o tempo entre o CS ir para LOW e o primeiro pulso de clock costuma superar facilmente dezenas ou centenas de nanossegundos. Para os controladores RAiO, isso é mais que suficiente para atender ao datasheet, tornando o modo de CS automático uma solução segura e eficiente — desde que cada transação SPI seja completa (ex.: comando+parâmetros enviados em um único envio).
 
-Existe, porém, um caso no qual o CS automático do ESP-IDF não é suficiente: situações onde o protocolo exige manter o CS baixo durante múltiplas operações independentes, como sequências comando-depois-dados executadas em duas transmissões separadas. Nesse caso, o comportamento padrão do driver SPI levantaria o CS ao final de cada transmissão, o que violaria o protocolo do RA887x. A solução natural é ativar o flag SPI_TRANS_CS_KEEP_ACTIVE, fazendo com que o hardware mantenha o CS em nível baixo entre transações consecutivas. Já no Arduino Core, onde o controle de CS é normalmente manual (a menos que se use SPI.beginTransaction() com pinos hardware dedicados), o desenvolvedor geralmente assume integralmente o papel de manter o CS estável e inserir os delays mínimos necessários.
+Existe, porém, um caso no qual o **CS automático do ESP-IDF** não é suficiente: situações onde o protocolo exige manter o CS baixo durante múltiplas operações independentes, como sequências comando-depois-dados executadas em duas transmissões separadas. Nesse caso, o comportamento padrão do driver SPI levantaria o CS ao final de cada transmissão, o que violaria o protocolo do RA887x. A solução natural é ativar o flag `SPI_TRANS_CS_KEEP_ACTIVE`, fazendo com que o hardware mantenha o **CS em nível baixo** entre transações consecutivas. Já no Arduino Core, onde o controle de CS é normalmente manual (a menos que se use `SPI.beginTransaction()` com pinos hardware dedicados), o desenvolvedor geralmente assume integralmente o papel de manter o CS estável e inserir os delays mínimos necessários.
 
-É importante notar que, mesmo em ambientes Arduino, o simples uso de digitalWrite() ou gpio_set_level() não garante os tempos de setup/hold por si só; o processador alterna o nível do pino e, em seguida, o código continua imediatamente. Assim, ao controlar CS manualmente, o driver deve inserir alguns ciclos de NOP entre baixar CS e iniciar a transferência, e novamente antes de levantá-lo. Ainda que esses tempos sejam minúsculos, respeitar essas margens evita problemas intermitentes de comunicação, especialmente em frequências SPI elevadas (20–40 MHz para RA887x, dependendo do modelo).
+É importante notar que, mesmo em ambientes Arduino, o simples uso de `digitalWrite()` ou `gpio_set_level()` não garante os tempos de setup/hold por si só; o processador alterna o nível do pino e, em seguida, o código continua imediatamente. Assim, ao controlar CS manualmente, o driver deve inserir alguns ciclos de NOP entre baixar CS e iniciar a transferência, e novamente antes de levantá-lo. Ainda que esses tempos sejam minúsculos, respeitar essas margens evita problemas intermitentes de comunicação, especialmente em frequências SPI elevadas (20–50 MHz para RA887x, dependendo do modelo).
+
+**Macro de inclusão de instrução assembly `nop`**
+
+```c++
+#if defined(__GNUC__)
+  #define NOP() __asm__ __volatile__("nop")
+#elif defined(__ICCAVR__)
+  #define NOP() __no_operation()
+#elif defined(_MSC_VER)
+  #define NOP() __nop()
+#else
+  #define NOP() do {} while(0)
+#endif
+```
+
+**Função de Baixar e Levantar CS**
+
+```c++
+void Bus_SPI::SetCS(uint8_t level_cs)
+{
+  if (_lock_bus) return;
+#if defined(SPI_ARDUINO_CORE)
+  level_cs == 0 ? digitalWrite(_cfg.pin_cs, LOW) : /*SS_RESET */  digitalWrite(_cfg.pin_cs, HIGH); /*SS_SET*/
+  
+#elif defined(SPI_ESP32_NATIVE)
+  if (level_cs == 1) {NOP(); NOP(); NOP(); NOP(); NOP();}           //Requer de 10 a 500 ns de tempo antes de subir CS para termino dos dados no barramento SPI
+  gpio_set_level((gpio_num_t)_cfg.pin_cs, level_cs ? 1 : 0);
+  if (level_cs == 0) {NOP(); NOP(); NOP(); NOP(); NOP();}           //Requer de 10 a 500 ns de tempo apos de baixar CS para termino dos dados no barramento SPI
+
+#endif
+}
+```
 
 Portanto, para garantir robustez e compatibilidade total, o driver deve oferecer ambos os modos de operação:
 
-Modo CS automático, utilizado quando o ESP-IDF controla o CS por hardware, ideal para transações únicas e completas, sem necessidade de intervenções manuais.
-
-Modo CS manual, indispensável em contextos Arduino Core ou quando a aplicação exige sequências específicas de comandos e dados sem interrupção do CS, e que inclui pequenos delays via NOP para cumprir os tempos mínimos exigidos pelo datasheet do RA887x/RA8889.
+- Modo CS automático, utilizado quando o ESP-IDF controla o CS por hardware, ideal para transações únicas e completas, sem necessidade de intervenções manuais.
+- Modo CS manual, indispensável em contextos Arduino Core ou quando a aplicação exige sequências específicas de comandos e dados sem interrupção do CS, e que inclui pequenos delays via NOP para cumprir os tempos mínimos exigidos pelo datasheet do RA887x/RA8889.
 
 Essa abordagem híbrida permite que a camada de abstração do driver funcione corretamente tanto em ambientes Arduino quanto no ESP-IDF, garantindo maior portabilidade, segurança elétrica e conformidade com os requisitos temporais dos controladores RAiO. Com ela, o desenvolvedor tem controle total sobre o fluxo de dados, podendo ajustar o comportamento conforme a necessidade de cada aplicação, sem abrir mão da estabilidade durante comunicações SPI de alta velocidade com controladoras gráficas complexas.
 
-
-
-
-
-
-
-
-
-
-
-
-## Conclusão
-
-Entender o esquema de prefixo + CS é essencial para comunicação correta e eficiente com as controladoras RA887x/RA8889. A diferenciação clara entre comando e dado garante que a controladora interprete corretamente cada etapa da configuração e da escrita gráfica, enquanto o uso de LockBus/UnlockBus evita overhead e maximiza o desempenho em operações de alto volume, como atualizações de framebuffer.

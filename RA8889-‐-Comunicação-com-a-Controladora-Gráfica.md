@@ -185,9 +185,9 @@ Assim, a controladora interpreta todo o bloco como:
 | WriteBytes           | Usado para operações em massa                      |
 | LockBus/UnlockBus    | Mantém CS baixo, otimiza transmissões longas (DMA) |
 
-## Controle da Linha CS (Chip Select) em RA887x/RA8889: Requisitos de Timing e Implementação em Microcontroladores
+# Controle da Linha CS (Chip Select)
 
-### Requisitos de Timing Relativos ao Ciclo de Clock SPI
+## Requisitos de Timing Relativos ao Ciclo de Clock SPI
 
 Os controladores gráficos das famílias RA8875, RA8876, RA8877 e RA8889 utilizam uma interface SPI cujos requisitos de temporização são definidos em função do ciclo de clock SPI ($t_2$). O **$t_2$**, que representa o tempo de um ciclo de clock, pode variar de **20 ns (50 MHz)** até **10.000 ns (100 kHz)**, dependendo da frequência de operação do SPI.
 
@@ -337,5 +337,4 @@ A **abordagem híbrida** é fundamental para garantir a estabilidade e a portabi
 - O **Modo CS Manual** é necessário no Arduino Core ou em sequências específicas de comando e dados que exigem que o CS permaneça contínuo (ativo). Nesse modo, o driver deve incluir pequenos delays (`NOPs`) para garantir a conformidade com o diagrama temporal do RA887x/RA8889.
 
 Essa flexibilidade permite que a camada de abstração do driver funcione corretamente tanto em ambientes Arduino quanto no ESP-IDF. Ela confere ao desenvolvedor controle total sobre o fluxo de dados e a capacidade de ajustar o comportamento conforme a necessidade da aplicação, sem comprometer a estabilidade durante comunicações SPI de alta velocidade com os controladores gráficos RAiO.
-
 

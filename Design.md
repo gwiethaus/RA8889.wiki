@@ -16,6 +16,16 @@ link para nova pagina: [Look, ma! Red!](red)
 
 ***
 
+<span style="color: red; text-decoration: line-through;">Erro de digitação a ser corrigido</span>  → Erro de digitação a ser corrigido
+&lt;span style="color: red; text-decoration: line-through;">Erro de digitação a ser corrigido</span>  → <span style="color: red; text-decoration: line-through;">Erro de digitação a ser corrigido</span>
+
+
+&amp;euro;  → &euro;
+<span style="color: red; text-decoration: line-through;">Erro de digitação a ser corrigido</span>  → Erro de digitação a ser corrigido
+&lt;span style="color: red; text-decoration: line-through;">Erro de digitação a ser corrigido</span>  → <span style="color: red; text-decoration: line-through;">Erro de digitação a ser corrigido</span>
+
+***
+
 <strong>My Bold Text.</strong>
 
 > [!NOTE]

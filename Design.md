@@ -33,7 +33,6 @@ link para nova pagina: [Look, ma! Red!](red)
 > [!CAUTION]
 > Negative potential consequences of an action.
 
-
 ```c++
 int meu;
 uint32_t seu = 0;
